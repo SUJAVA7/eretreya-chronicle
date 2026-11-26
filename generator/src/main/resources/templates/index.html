@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="page">
+    <section class="now">
+        <p class="eyebrow">Сейчас в мире</p>
+        <h1>
+            <th:block th:if="${page.epoch() != null}" th:insert="~{fragments :: linkview(${page.epoch()})}">Эпоха</th:block><th:block
+                th:if="${page.year() != null}" th:text="', год ' + ${page.year()}">, год 14</th:block>
+        </h1>
+        <div class="prose" th:if="${!#strings.isEmpty(page.nowHtml())}" th:utext="${page.nowHtml()}">Что происходит</div>
+    </section>
+
+    <section th:if="${!page.latest().isEmpty()}">
+        <h2>Последние записи летописи</h2>
+        <ol class="items">
+            <th:block th:each="i : ${page.latest()}"><li th:replace="~{fragments :: item(${i})}"></li></th:block>
+        </ol>
+        <p><a th:href="${root} + 'hronologiya.html'">Вся хронология →</a></p>
+    </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="page">
+    <h1 th:text="${page.title()}">Перечень</h1>
+    <p class="lead" th:if="${page.intro() != null}" th:text="${page.intro()}">Описание</p>
+
+    <th:block th:if="${page.search() or !page.filters().isEmpty()}">
+        <form th:replace="~{fragments :: filters(${page.filters()}, ${page.search()}, '#list')}"></form>
+    </th:block>
+
+    <div id="list">
+        <p th:if="${page.groups().isEmpty()}">Здесь пока ничего нет.</p>
+        <section class="filter-group" th:each="g : ${page.groups()}">
+            <h2 th:if="${!#strings.isEmpty(g.title())}" th:text="${g.title()}">Группа</h2>
+            <ol class="items">
+                <th:block th:each="i : ${g.items()}"><li th:replace="~{fragments :: item(${i})}"></li></th:block>
+            </ol>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

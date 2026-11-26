@@ -1,0 +1,333 @@
+/*
+ * Базовое оформление летописи.
+ * Это черновик к этапу 3: сезонные темы (этап 5) заменят значения переменных ниже,
+ * разметка при этом не меняется.
+ */
+
+:root {
+  --paper: #f6efdf;
+  --paper-deep: #ebe0c8;
+  --ink: #2b2118;
+  --ink-soft: #5e5045;
+  --accent: #7a3b1d;
+  --accent-soft: #c9a77c;
+  --great: #8a5a00;
+  --great-bg: #f3e2b5;
+  --missing: #8b7f72;
+  --rule: #d4c4a3;
+
+  --font-body: Georgia, "Times New Roman", "Liberation Serif", serif;
+  --font-title: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --measure: 46rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 112.5%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper-deep);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.6;
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- шапка ---------- */
+
+.site-header {
+  padding: 1.25rem 1rem 0.75rem;
+  text-align: center;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.site-title {
+  font-family: var(--font-title);
+  font-size: 1.6rem;
+  color: var(--ink);
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.site-nav a {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.site-nav a[aria-current="page"] {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+}
+
+/* ---------- страница ---------- */
+
+.page {
+  max-width: var(--measure);
+  margin: 1.5rem auto;
+  padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 2rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.08);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  line-height: 1.25;
+  font-weight: normal;
+}
+
+h1 {
+  font-size: 2rem;
+  margin: 0.25rem 0 1rem;
+}
+
+h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0.2rem;
+}
+
+h2 small {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin-left: 0.5rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+  margin: 1.25rem 0 0.25rem;
+  color: var(--ink-soft);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.lead {
+  color: var(--ink-soft);
+}
+
+/* Книжная заглавная буква в начале текста заметки */
+.prose > p:first-child::first-letter {
+  float: left;
+  font-family: var(--font-title);
+  font-size: 3.2em;
+  line-height: 0.85;
+  padding: 0.05em 0.1em 0 0;
+  color: var(--accent);
+}
+
+.prose table {
+  border-collapse: collapse;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid var(--rule);
+  padding: 0.25rem 0.5rem;
+}
+
+/* ---------- карточка заметки ---------- */
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--paper-deep);
+  border-radius: 4px;
+  font-size: 0.95rem;
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.apocrypha-badge {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--accent-soft);
+  background: var(--paper-deep);
+  font-style: italic;
+}
+
+.link-missing {
+  color: var(--missing);
+  border-bottom: 1px dotted var(--missing);
+  cursor: help;
+}
+
+/* ---------- списки ---------- */
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  padding: 0.5rem 0;
+  border-bottom: 1px dashed var(--rule);
+}
+
+.item:last-child {
+  border-bottom: none;
+}
+
+.item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.item-title {
+  font-size: 1.05rem;
+}
+
+.item-meta {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.item-summary {
+  margin: 0.15rem 0 0;
+  color: var(--ink-soft);
+}
+
+/* Великие события видно сразу */
+.item.great {
+  padding-left: 0.75rem;
+  border-left: 4px solid var(--great);
+  background: linear-gradient(to right, var(--great-bg), transparent 70%);
+}
+
+.item.great .item-title {
+  font-weight: bold;
+}
+
+.item.great .item-title::before {
+  content: "✦ ";
+  color: var(--great);
+}
+
+/* ---------- фильтры ---------- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: end;
+  margin: 1rem 0;
+  padding: 0.75rem;
+  background: var(--paper-deep);
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.filters[hidden] {
+  display: none;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.filter span {
+  color: var(--ink-soft);
+}
+
+.filters select,
+.filters input {
+  font: inherit;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  min-width: 9rem;
+}
+
+.filters-count {
+  color: var(--ink-soft);
+  margin-left: auto;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- подвал ---------- */
+
+.site-footer {
+  text-align: center;
+  padding: 0 1rem 2rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- телефон ---------- */
+
+@media (max-width: 40rem) {
+  html {
+    font-size: 100%;
+  }
+
+  .page {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .facts {
+    grid-template-columns: 1fr;
+  }
+
+  .facts dd {
+    margin-bottom: 0.4rem;
+  }
+}

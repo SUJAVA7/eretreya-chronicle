@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!--
+  Общие куски страниц. Подключаются в других шаблонах через th:replace="~{fragments :: имя}".
+  Переменные, доступные везде: root («» или «../»), title, nav.
+-->
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title == 'Вековая летопись Эретреи'} ? ${title} : ${title} + ' — Вековая летопись Эретреи'">Летопись</title>
+    <link rel="stylesheet" th:href="${root} + 'assets/style.css'">
+    <script th:src="${root} + 'assets/chronicle.js'" defer></script>
+</head>
+
+<body>
+
+<header class="site-header" th:fragment="header">
+    <a class="site-title" th:href="${root} + 'index.html'">Вековая летопись Эретреи</a>
+    <nav class="site-nav" aria-label="Разделы летописи">
+        <a th:each="item : ${nav}" th:href="${item.href()}" th:text="${item.label()}"
+           th:attr="aria-current=${item.active()} ? 'page' : null">Раздел</a>
+    </nav>
+</header>
+
+<footer class="site-footer" th:fragment="footer">
+    <p>Летопись ведут мастера и игроки Эретреи. Время считается в годах от начала времён.</p>
+</footer>
+
+<!-- Ссылка, неактивная ссылка или просто текст. l — Views.LinkView -->
+<th:block th:fragment="linkview(l)"><a th:if="${l.href() != null}" th:href="${l.href()}" th:text="${l.text()}">ссылка</a><span
+        th:if="${l.href() == null and l.missing()}" class="link-missing" title="Эта запись ещё не написана"
+        th:text="${l.text()}">нет</span><th:block th:if="${l.href() == null and !l.missing()}" th:text="${l.text()}">текст</th:block></th:block>
+
+<!-- Элемент списка. i — Views.Item -->
+<li th:fragment="item(i)" th:class="${i.great()} ? 'item filterable great' : 'item filterable'"
+    th:attr="data-f=${i.filters()},data-text=${i.search()}">
+    <div class="item-head">
+        <span class="item-title" th:insert="~{fragments :: linkview(${i.link()})}">Название</span>
+        <span class="item-meta" th:if="${i.meta() != null}" th:text="${i.meta()}">мета</span>
+    </div>
+    <p class="item-summary" th:if="${i.summary() != null}" th:text="${i.summary()}">кратко</p>
+</li>
+
+<!-- Фильтры над списком. filters — список Views.Filter, search — нужен ли поиск, target — CSS-селектор списка -->
+<form th:fragment="filters(filters, search, target)" class="filters" hidden th:attr="data-target=${target}"
+      role="search" aria-label="Фильтры">
+    <label th:if="${search}" class="filter">
+        <span>Поиск</span>
+        <input type="search" data-search placeholder="Имя, место, слово…">
+    </label>
+    <label th:each="f : ${filters}" class="filter">
+        <span th:text="${f.label()}">Фильтр</span>
+        <select th:attr="data-key=${f.key()}">
+            <option value="">все</option>
+            <option th:each="o : ${f.options()}" th:value="${o}" th:text="${o}">вариант</option>
+        </select>
+    </label>
+    <output class="filters-count" aria-live="polite"></output>
+</form>
+
+</body>
+</html>

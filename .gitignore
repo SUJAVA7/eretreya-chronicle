@@ -1,0 +1,8 @@
+# Сборка Maven
+target/
+# Собранный сайт (его публикует GitHub Actions, в git он не нужен)
+site/
+# IDE
+.idea/
+*.iml
+.vscode/

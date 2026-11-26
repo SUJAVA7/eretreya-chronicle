@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="page">
+    <h1>Хронология</h1>
+    <p class="lead">Все события летописи по порядку: эпоха, год, сезон. Великие события выделены.</p>
+
+    <form th:replace="~{fragments :: filters(${page.filters()}, true, '#chronology')}"></form>
+
+    <div id="chronology">
+        <p th:if="${page.total() == 0}">Летопись пока пуста.</p>
+        <section class="epoch filter-group" th:each="ep : ${page.epochs()}">
+            <h2>
+                <span th:insert="~{fragments :: linkview(${ep.title()})}">Эпоха</span>
+                <small th:if="${!#strings.isEmpty(ep.span())}" th:text="${ep.span()}">годы</small>
+            </h2>
+            <section class="year filter-group" th:each="y : ${ep.years()}">
+                <h3 th:text="${y.label()}">Год</h3>
+                <ol class="items">
+                    <th:block th:each="i : ${y.items()}"><li th:replace="~{fragments :: item(${i})}"></li></th:block>
+                </ol>
+            </section>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

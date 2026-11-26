@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="page">
+    <article class="note">
+        <p class="eyebrow" th:text="${page.typeLabel()}">Тип</p>
+        <h1 th:text="${page.title()}">Название</h1>
+        <p class="apocrypha-badge" th:if="${page.apocrypha()}">
+            Слухи и апокрифы: этого нет в каноне летописи, так лишь рассказывают.
+        </p>
+
+        <dl class="facts" th:if="${!page.facts().isEmpty()}">
+            <th:block th:each="f : ${page.facts()}">
+                <dt th:text="${f.label()}">Поле</dt>
+                <dd><th:block th:each="v, s : ${f.values()}"><th:block
+                        th:insert="~{fragments :: linkview(${v})}"></th:block><th:block th:if="${!s.last}">, </th:block></th:block></dd>
+            </th:block>
+        </dl>
+
+        <!-- HTML уже безопасен: его собрал MarkdownRenderer с экранированием сырого HTML -->
+        <div class="prose" th:utext="${page.bodyHtml()}">Текст заметки</div>
+
+        <section th:each="s : ${page.sections()}">
+            <h2 th:text="${s.title()}">Связанное</h2>
+            <ol class="items">
+                <th:block th:each="i : ${s.items()}"><li th:replace="~{fragments :: item(${i})}"></li></th:block>
+            </ol>
+        </section>
+    </article>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

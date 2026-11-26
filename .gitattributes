@@ -1,2 +1,5 @@
 # Храним текст с LF, чтобы Windows и GitHub Actions (Linux) видели одинаковые файлы
 * text=auto eol=lf
+# Пакетные файлы Windows работают надёжно только с CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf

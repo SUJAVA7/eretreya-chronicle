@@ -1,7 +1,7 @@
 /*
- * Базовое оформление летописи.
- * Это черновик к этапу 3: сезонные темы (этап 5) заменят значения переменных ниже,
- * разметка при этом не меняется.
+ * Базовое оформление летописи: «старинная летопись» — пергамент, капитель, буквицы.
+ * Цвета ниже — запасные (если JavaScript выключен и сезон не выбрался);
+ * сезонные палитры лежат в seasons.css и переопределяют эти переменные.
  */
 
 :root {
@@ -16,8 +16,8 @@
   --missing: #8b7f72;
   --rule: #d4c4a3;
 
-  --font-body: Georgia, "Times New Roman", "Liberation Serif", serif;
-  --font-title: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-body: "Alegreya", Georgia, "Times New Roman", serif;
+  --font-title: "Alegreya SC", "Alegreya", Georgia, serif;
   --measure: 46rem;
 }
 
@@ -26,7 +26,7 @@
 }
 
 html {
-  font-size: 112.5%;
+  font-size: 118.75%; /* у Alegreya невысокие строчные буквы — делаем шрифт чуть крупнее обычного */
 }
 
 body {
@@ -359,8 +359,8 @@ h3 {
   --tl-enmity: #b8b0a8;
   --tl-conflict: #ff7b6b;
 
-  --tl-font-caps: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
-  --tl-font-mono: "Cascadia Mono", Consolas, "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  --tl-font-caps: "Alegreya SC", "Alegreya", Georgia, serif;
+  --tl-font-mono: "JetBrains Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace;
   position: relative;
 }
 

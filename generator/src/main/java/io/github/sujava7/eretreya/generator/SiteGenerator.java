@@ -60,7 +60,18 @@ public final class SiteGenerator {
 
     /** Файл-метка в папке сайта: по нему понимаем, что папку можно очистить перед сборкой. */
     static final String MARKER = ".eretreya-site";
-    private static final List<String> ASSETS = List.of("style.css", "chronicle.js", "timeline.js");
+    private static final List<String> ASSETS = List.of(
+            "style.css", "fonts.css", "seasons.css", "chronicle.js", "seasons.js", "timeline.js");
+
+    /**
+     * Шрифты из WebJars (пакеты Fontsource): пакет → файлы без «-кириллица/латиница.woff2».
+     * Берём только нужные начертания, а не все девять толщин.
+     */
+    private static final Map<String, List<String>> FONTS = Map.of(
+            "fontsource__alegreya", List.of("alegreya-%s-400-normal", "alegreya-%s-400-italic",
+                    "alegreya-%s-700-normal", "alegreya-%s-700-italic"),
+            "fontsource__alegreya-sc", List.of("alegreya-sc-%s-400-normal", "alegreya-sc-%s-700-normal"),
+            "fontsource__jetbrains-mono", List.of("jetbrains-mono-%s-400-normal"));
 
     /**
      * Модули D3 для линии времени в порядке зависимостей: каждый следующий опирается на предыдущие.
@@ -194,16 +205,40 @@ public final class SiteGenerator {
         // её читаем из pom.properties того же jar, чтобы не прописывать версии второй раз
         StringBuilder d3 = new StringBuilder();
         for (String module : D3_MODULES) {
-            java.util.Properties pom = new java.util.Properties();
-            try (InputStream in = getClass().getResourceAsStream("/META-INF/maven/org.webjars.npm/" + module + "/pom.properties")) {
-                pom.load(Objects.requireNonNull(in, module + ": нет WebJar в зависимостях"));
-            }
-            String path = "/META-INF/resources/webjars/" + module + "/" + pom.getProperty("version") + "/dist/" + module + ".min.js";
+            String path = "/META-INF/resources/webjars/" + module + "/" + webjarVersion(module) + "/dist/" + module + ".min.js";
             try (InputStream in = getClass().getResourceAsStream(path)) {
                 d3.append(new String(Objects.requireNonNull(in, path).readAllBytes(), StandardCharsets.UTF_8)).append('\n');
             }
         }
         Files.writeString(out.resolve("assets/d3-zoom.min.js"), d3, StandardCharsets.UTF_8);
+
+        // Шрифты: woff2 для кириллицы и латиницы + текст лицензии OFL (её требуется класть рядом со шрифтом)
+        Path fonts = Files.createDirectories(out.resolve("assets/fonts"));
+        for (var font : FONTS.entrySet()) {
+            String base = "/META-INF/resources/webjars/" + font.getKey() + "/" + webjarVersion(font.getKey()) + "/";
+            for (String pattern : font.getValue()) {
+                for (String subset : List.of("cyrillic", "latin")) {
+                    String file = pattern.formatted(subset) + ".woff2";
+                    copyResource(base + "files/" + file, fonts.resolve(file));
+                }
+            }
+            copyResource(base + "LICENSE", fonts.resolve("LICENSE-" + font.getKey().replace("fontsource__", "") + ".txt"));
+        }
+    }
+
+    /** Версия WebJar из его pom.properties — чтобы не прописывать её второй раз в коде. */
+    private String webjarVersion(String artifact) throws IOException {
+        java.util.Properties pom = new java.util.Properties();
+        try (InputStream in = getClass().getResourceAsStream("/META-INF/maven/org.webjars.npm/" + artifact + "/pom.properties")) {
+            pom.load(Objects.requireNonNull(in, artifact + ": нет WebJar в зависимостях"));
+        }
+        return pom.getProperty("version");
+    }
+
+    private void copyResource(String path, Path target) throws IOException {
+        try (InputStream in = getClass().getResourceAsStream(path)) {
+            Files.copy(Objects.requireNonNull(in, path), target);
+        }
     }
 
     // =====================================================================

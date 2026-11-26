@@ -99,7 +99,8 @@ class SiteGeneratorTest {
 
     private List<String> allFiles() throws IOException {
         try (Stream<Path> walk = Files.walk(siteDir)) {
-            return walk.filter(Files::isRegularFile).map(p -> {
+            // Шрифты (.woff2) — двоичные файлы из WebJars, текст заметок туда попасть не может
+            return walk.filter(Files::isRegularFile).filter(p -> !p.toString().endsWith(".woff2")).map(p -> {
                 try {
                     return Files.readString(p, StandardCharsets.UTF_8);
                 } catch (IOException e) {

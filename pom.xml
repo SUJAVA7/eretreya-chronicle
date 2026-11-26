@@ -115,6 +115,22 @@
                 <artifactId>d3-zoom</artifactId>
                 <version>3.0.1</version>
             </dependency>
+            <!-- Шрифты (Fontsource): лежат на самом сайте, без запросов к Google Fonts -->
+            <dependency>
+                <groupId>org.webjars.npm</groupId>
+                <artifactId>fontsource__alegreya</artifactId>
+                <version>5.3.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.webjars.npm</groupId>
+                <artifactId>fontsource__alegreya-sc</artifactId>
+                <version>5.3.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.webjars.npm</groupId>
+                <artifactId>fontsource__jetbrains-mono</artifactId>
+                <version>5.3.0</version>
+            </dependency>
             <dependency>
                 <groupId>org.junit</groupId>
                 <artifactId>junit-bom</artifactId>

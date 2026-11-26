@@ -69,6 +69,19 @@
             <groupId>org.webjars.npm</groupId>
             <artifactId>d3-zoom</artifactId>
         </dependency>
+        <!-- Шрифты: генератор копирует нужные woff2 в assets/fonts (см. SiteGenerator.FONTS) -->
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>fontsource__alegreya</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>fontsource__alegreya-sc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>fontsource__jetbrains-mono</artifactId>
+        </dependency>
         <!-- Thymeleaf пишет логи через SLF4J; генератору они не нужны, глушим их -->
         <dependency>
             <groupId>org.slf4j</groupId>

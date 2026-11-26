@@ -46,7 +46,8 @@ class DemoVaultTest {
     @Test
     void тайнаНеПопадаетНиВОдинФайл() throws IOException {
         try (Stream<Path> files = Files.walk(site)) {
-            for (Path p : files.filter(Files::isRegularFile).toList()) {
+            // Шрифты (.woff2) — двоичные файлы из WebJars, текст заметок туда попасть не может
+            for (Path p : files.filter(Files::isRegularFile).filter(p -> !p.toString().endsWith(".woff2")).toList()) {
                 assertThat(Files.readString(p, StandardCharsets.UTF_8))
                         .as(p.toString())
                         .doesNotContain("СЕКРЕТ_ДЕМО")
@@ -62,6 +63,24 @@ class DemoVaultTest {
                 .contains("assets/d3-zoom.min.js");
         assertThat(Files.readString(site.resolve("assets/d3-zoom.min.js"), StandardCharsets.UTF_8))
                 .contains("d3-selection").contains("d3-zoom");
+    }
+
+    @Test
+    void шрифтыЛицензииИСезоны() throws IOException {
+        assertThat(site.resolve("assets/fonts/alegreya-cyrillic-400-normal.woff2")).exists();
+        assertThat(site.resolve("assets/fonts/jetbrains-mono-cyrillic-400-normal.woff2")).exists();
+        assertThat(site.resolve("assets/fonts/LICENSE-alegreya.txt")).content().contains("SIL Open Font License");
+        // Каждый файл, на который ссылается fonts.css, должен лежать на сайте
+        String fontsCss = Files.readString(site.resolve("assets/fonts.css"), StandardCharsets.UTF_8);
+        var matcher = java.util.regex.Pattern.compile("url\\((fonts/[^)]+)\\)").matcher(fontsCss);
+        int count = 0;
+        while (matcher.find()) {
+            assertThat(site.resolve("assets").resolve(matcher.group(1))).exists();
+            count++;
+        }
+        assertThat(count).isEqualTo(14);
+        assertThat(Files.readString(site.resolve("index.html"), StandardCharsets.UTF_8))
+                .contains("data-season").contains("assets/seasons.css").contains("season-switch");
     }
 
     @Test

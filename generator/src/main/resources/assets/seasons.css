@@ -1,0 +1,247 @@
+/*
+ * Сезонные темы. Разметка у всех сезонов одна — тема меняет только CSS-переменные и украшения.
+ *
+ * Тему выбирает атрибут <html data-season="winter|spring|summer|autumn">. Его ставит маленький
+ * скрипт в <head> ещё до отрисовки страницы (по выбору посетителя или по реальной дате),
+ * поэтому страница не «мигает» чужим сезоном.
+ *
+ * Контраст всех пар «текст — фон» проверен по WCAG 2: основной текст 12–14:1,
+ * второстепенный и ссылки — не меньше 5:1 (норма — 4,5:1).
+ */
+
+/* ---------- палитры ---------- */
+
+/* Зима — серебро, иней, холодный синий */
+html[data-season="winter"] {
+  --paper: #f3f5f8;
+  --paper-deep: #e2e8ef;
+  --ink: #1d2833;
+  --ink-soft: #4b5968;
+  --accent: #2c5a84;
+  --accent-soft: #a9bfd4;
+  --great: #4d6580;
+  --great-bg: #e4ecf5;
+  --missing: #5c6875;
+  --rule: #c8d3de;
+  --decor: #ffffff;
+}
+
+/* Весна — молодая зелень, цветение */
+html[data-season="spring"] {
+  --paper: #f6f4e7;
+  --paper-deep: #e7ebd4;
+  --ink: #232e1d;
+  --ink-soft: #53604a;
+  --accent: #3b6a26;
+  --accent-soft: #b9cf9a;
+  --great: #9b3f66;
+  --great-bg: #f5e3eb;
+  --missing: #626a58;
+  --rule: #d3d9bd;
+  --decor: #f2b8cc;
+}
+
+/* Лето — тёплое золото, солнечные блики */
+html[data-season="summer"] {
+  --paper: #f8f0da;
+  --paper-deep: #efe0bb;
+  --ink: #2d2112;
+  --ink-soft: #634f35;
+  --accent: #7f5200;
+  --accent-soft: #e0c37a;
+  --great: #a0400c;
+  --great-bg: #f8e2b8;
+  --missing: #6c5f4b;
+  --rule: #dfca9b;
+  --decor: #ffe9a6;
+}
+
+/* Осень — медь, янтарь */
+html[data-season="autumn"] {
+  --paper: #f5ece0;
+  --paper-deep: #e9d7c1;
+  --ink: #2c1c13;
+  --ink-soft: #664a39;
+  --accent: #983d13;
+  --accent-soft: #d9a47a;
+  --great: #8a5300;
+  --great-bg: #f3dfbd;
+  --missing: #6f5e4f;
+  --rule: #dcc3a5;
+  --decor: #c8642a;
+}
+
+/* ---------- линия времени: свечение по сезону ---------- */
+
+html[data-season="winter"] .timeline {
+  --tl-bg: #0a0f17;
+  --tl-line: #e9eef5;
+  --tl-glow: #d6e8ff;
+  --tl-text: #e9eef5;
+  --tl-muted: #8d9aab;
+}
+
+html[data-season="spring"] .timeline {
+  --tl-bg: #0b120b;
+  --tl-line: #ecf4e4;
+  --tl-glow: #c9f2a6;
+  --tl-text: #ecf4e4;
+  --tl-muted: #93a88a;
+}
+
+html[data-season="summer"] .timeline {
+  --tl-bg: #120d06;
+  --tl-line: #fbf1dc;
+  --tl-glow: #ffd57a;
+  --tl-text: #fbf1dc;
+  --tl-muted: #ab9b7c;
+}
+
+html[data-season="autumn"] .timeline {
+  --tl-bg: #120a07;
+  --tl-line: #f7e9dc;
+  --tl-glow: #ffb27a;
+  --tl-text: #f7e9dc;
+  --tl-muted: #ab9483;
+}
+
+/* ---------- переключатель сезонов ---------- */
+
+.season-switch {
+  display: inline-flex;
+  gap: 0.15rem;
+  margin-top: 0.6rem;
+  padding: 0.15rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  font-size: 0.85rem;
+}
+
+.season-switch[hidden] {
+  display: none;
+}
+
+.season-switch button {
+  font: inherit;
+  padding: 0.15rem 0.55rem;
+  border: none;
+  border-radius: 2px;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.season-switch button:hover {
+  color: var(--ink);
+}
+
+.season-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+/* ---------- украшения ---------- */
+
+/*
+ * Слой украшений лежит ПОД шапкой и страницей: снег, лепестки, светлячки и листья видны на полях
+ * вокруг пергамента, но никогда не закрывают текст. На узком экране полей нет — и украшений не видно.
+ */
+.decor {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.site-header,
+.page,
+.site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.decor i {
+  position: absolute;
+  top: -5vh;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  animation: decor-fall var(--dur) linear var(--delay) infinite;
+  opacity: 0;
+}
+
+@keyframes decor-fall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: var(--alpha, 0.8); }
+  90% { opacity: var(--alpha, 0.8); }
+  100% { transform: translate(var(--drift), 110vh) rotate(var(--spin, 0deg)); opacity: 0; }
+}
+
+/* Зима: медленно падающий снег */
+.decor-snow i {
+  border-radius: 50%;
+  background: var(--decor);
+  box-shadow: 0 0 4px rgb(120 150 190 / 0.6);
+  --alpha: 0.9;
+}
+
+/* Весна: лепестки — вытянутые, кружатся */
+.decor-petal i {
+  height: calc(var(--size) * 0.6);
+  border-radius: 80% 0 80% 0;
+  background: var(--decor);
+  --alpha: 0.85;
+  --spin: 540deg;
+}
+
+/* Осень: листья — медь и янтарь */
+.decor-leaf i {
+  border-radius: 0 80% 0 80%;
+  background: var(--decor);
+  --alpha: 0.75;
+  --spin: 720deg;
+}
+
+.decor-leaf i:nth-child(3n) {
+  background: #d9902b;
+}
+
+.decor-leaf i:nth-child(3n + 1) {
+  background: #9a3a17;
+}
+
+/* Лето днём: солнечные блики — мягкие пятна света, разгораются и гаснут на месте */
+.decor-glint i {
+  top: var(--y);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 236 170 / 0.9), rgb(255 236 170 / 0) 70%);
+  animation: decor-glow var(--dur) ease-in-out var(--delay) infinite;
+}
+
+/* Лето вечером: светлячки — маленькие огоньки, плавают и мерцают */
+.decor-firefly i {
+  top: var(--y);
+  border-radius: 50%;
+  background: #f4ffb0;
+  box-shadow: 0 0 8px 3px rgb(220 255 120 / 0.7);
+  animation: decor-glow var(--dur) ease-in-out var(--delay) infinite,
+    decor-wander calc(var(--dur) * 2.5) ease-in-out var(--delay) infinite alternate;
+}
+
+@keyframes decor-glow {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes decor-wander {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--drift), -6vh); }
+}
+
+/* Кто попросил систему не двигать лишнего — без анимаций и украшений */
+@media (prefers-reduced-motion: reduce) {
+  .decor {
+    display: none;
+  }
+}

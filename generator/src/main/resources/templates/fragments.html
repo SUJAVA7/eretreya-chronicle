@@ -9,8 +9,24 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title == 'Вековая летопись Эретреи'} ? ${title} : ${title} + ' — Вековая летопись Эретреи'">Летопись</title>
+    <!-- Сезон ставим до отрисовки, чтобы страница не «мигнула» чужой темой.
+         Выбор посетителя из localStorage, иначе — по реальной дате. Подробнее — assets/seasons.js -->
+    <script>
+        (function () {
+            var s = null;
+            try { s = new URLSearchParams(location.search).get('tema') || localStorage.getItem('eretreya-season'); } catch (e) {}
+            if (!/^(winter|spring|summer|autumn)$/.test(s || '')) {
+                var m = new Date().getMonth();
+                s = m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn';
+            }
+            document.documentElement.setAttribute('data-season', s);
+        })();
+    </script>
+    <link rel="stylesheet" th:href="${root} + 'assets/fonts.css'">
     <link rel="stylesheet" th:href="${root} + 'assets/style.css'">
+    <link rel="stylesheet" th:href="${root} + 'assets/seasons.css'">
     <script th:src="${root} + 'assets/chronicle.js'" defer></script>
+    <script th:src="${root} + 'assets/seasons.js'" defer></script>
 </head>
 
 <body>
@@ -21,6 +37,14 @@
         <a th:each="item : ${nav}" th:href="${item.href()}" th:text="${item.label()}"
            th:attr="aria-current=${item.active()} ? 'page' : null">Раздел</a>
     </nav>
+    <!-- Без JavaScript переключатель не работает, поэтому скрыт; seasons.js его покажет -->
+    <div class="season-switch" role="group" aria-label="Оформление по сезону" hidden>
+        <button type="button" data-season="auto" title="По сегодняшней дате">Авто</button>
+        <button type="button" data-season="winter">Зима</button>
+        <button type="button" data-season="spring">Весна</button>
+        <button type="button" data-season="summer">Лето</button>
+        <button type="button" data-season="autumn">Осень</button>
+    </div>
 </header>
 
 <footer class="site-footer" th:fragment="footer">

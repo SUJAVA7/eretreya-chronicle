@@ -1,0 +1,2 @@
+# Храним текст с LF, чтобы Windows и GitHub Actions (Linux) видели одинаковые файлы
+* text=auto eol=lf

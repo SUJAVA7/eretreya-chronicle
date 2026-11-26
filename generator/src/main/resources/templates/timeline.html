@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="page page-wide">
+    <h1>Линия времени</h1>
+    <p class="lead">
+        Тяни линию мышью или пальцем, колесо или щипок меняют масштаб. Наведи на отметку — увидишь название,
+        нажми — откроется карточка события. <a th:href="${root} + 'hronologiya.html'">Та же история лентой →</a>
+    </p>
+
+    <div class="timeline" id="timeline">
+        <div class="tl-toolbar" role="toolbar" aria-label="Управление линией времени">
+            <button type="button" data-action="zoom-out" aria-label="Отдалить">−</button>
+            <button type="button" data-action="zoom-in" aria-label="Приблизить">+</button>
+            <button type="button" data-action="all">Вся история</button>
+            <button type="button" data-action="now">Сейчас</button>
+            <span class="tl-range" aria-live="polite"></span>
+        </div>
+        <!-- Список родов заполняет timeline.js; без родов блок остаётся скрытым -->
+        <fieldset class="tl-clans" hidden>
+            <legend>Дорожки родов</legend>
+            <div class="tl-clans-list"></div>
+            <p class="tl-clans-hint" hidden>На узком экране помещается не больше трёх родов сразу — сними галочку с другого.</p>
+            <div class="tl-clans-actions">
+                <button type="button" data-clans="all">Показать все</button>
+                <button type="button" data-clans="none">Скрыть все</button>
+            </div>
+        </fieldset>
+        <p class="tl-legend" hidden>
+            <span><svg width="22" height="14" aria-hidden="true"><line class="tl-rel-ally" x1="11" x2="11" y1="0" y2="14"/></svg>союз</span>
+            <span><svg width="22" height="14" aria-hidden="true"><g class="tl-rel-marriage"><line x1="9" x2="9" y1="0" y2="14"/><line x1="13" x2="13" y1="0" y2="14"/></g></svg>брак</span>
+            <span><svg width="22" height="14" aria-hidden="true"><line class="tl-rel-enmity" x1="11" x2="11" y1="0" y2="14"/></svg>вражда</span>
+            <span><svg width="22" height="14" aria-hidden="true"><path class="tl-rel-conflict" d="M11,0L15,3L7,6L15,9L7,12L11,14"/></svg>конфликт</span>
+            <span class="tl-legend-note">бледная отметка — год, когда связь закончилась</span>
+        </p>
+        <div class="tl-viewport" tabindex="0"
+             aria-label="Линия времени. Стрелки влево и вправо — прокрутка, плюс и минус — масштаб.">
+            <svg class="tl-svg" role="img" aria-label="Эпохи и события летописи на линии времени"></svg>
+            <div class="tl-tooltip" hidden></div>
+            <div class="tl-card" role="dialog" aria-modal="false" hidden>
+                <button type="button" class="tl-card-close" aria-label="Закрыть">×</button>
+                <p class="tl-card-when"></p>
+                <h2 class="tl-card-title"></h2>
+                <p class="tl-card-summary"></p>
+                <a class="tl-card-link">Открыть запись →</a>
+            </div>
+        </div>
+        <noscript>
+            <p>Линии времени нужен JavaScript. Вся история есть и <a th:href="${root} + 'hronologiya.html'">лентой</a>.</p>
+        </noscript>
+    </div>
+
+    <!-- Данные линии. Json экранирует «<», поэтому «</script>» внутри данных ничего не сломает -->
+    <script type="application/json" id="timeline-data" th:utext="${timelineJson}">{}</script>
+    <script th:src="${root} + 'assets/d3-zoom.min.js'" defer></script>
+    <script th:src="${root} + 'assets/timeline.js'" defer></script>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -31,6 +31,44 @@
             <groupId>org.thymeleaf</groupId>
             <artifactId>thymeleaf</artifactId>
         </dependency>
+        <!-- D3 для линии времени. Генератор склеивает эти файлы в assets/d3-zoom.min.js
+             в порядке зависимостей (см. SiteGenerator.D3_MODULES) -->
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>d3-dispatch</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>d3-selection</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>d3-timer</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>d3-color</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>d3-interpolate</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>d3-ease</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>d3-transition</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>d3-drag</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>d3-zoom</artifactId>
+        </dependency>
         <!-- Thymeleaf пишет логи через SLF4J; генератору они не нужны, глушим их -->
         <dependency>
             <groupId>org.slf4j</groupId>

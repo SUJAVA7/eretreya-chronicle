@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -59,7 +60,15 @@ public final class SiteGenerator {
 
     /** Файл-метка в папке сайта: по нему понимаем, что папку можно очистить перед сборкой. */
     static final String MARKER = ".eretreya-site";
-    private static final List<String> ASSETS = List.of("style.css", "chronicle.js");
+    private static final List<String> ASSETS = List.of("style.css", "chronicle.js", "timeline.js");
+
+    /**
+     * Модули D3 для линии времени в порядке зависимостей: каждый следующий опирается на предыдущие.
+     * Склеиваем их в один файл assets/d3-zoom.min.js — один запрос вместо девяти.
+     */
+    private static final List<String> D3_MODULES = List.of(
+            "d3-dispatch", "d3-selection", "d3-timer", "d3-color", "d3-interpolate",
+            "d3-ease", "d3-transition", "d3-drag", "d3-zoom");
 
     /** Папка раздела для каждого типа заметки. У «Сейчас» своей страницы нет. */
     private static final Map<NoteType, String> FOLDERS = Map.of(
@@ -76,6 +85,7 @@ public final class SiteGenerator {
     private static final Map<String, String> MENU = linked(
             "index.html", "Главная",
             "hronologiya.html", "Хронология",
+            "liniya.html", "Линия времени",
             "personazhi.html", "Персонажи",
             "rody-i-rasy.html", "Роды и расы",
             "mesta.html", "Места",
@@ -112,6 +122,7 @@ public final class SiteGenerator {
 
         renderIndex();
         renderChronology();
+        renderTimeline();
         for (Note note : vault.notes()) {
             if (urls.containsKey(note)) {
                 renderNote(note);
@@ -179,6 +190,20 @@ public final class SiteGenerator {
                 Files.copy(Objects.requireNonNull(in, asset), out.resolve("assets").resolve(asset));
             }
         }
+        // D3 лежит в WebJars (обычные Maven-зависимости): путь внутри jar содержит версию,
+        // её читаем из pom.properties того же jar, чтобы не прописывать версии второй раз
+        StringBuilder d3 = new StringBuilder();
+        for (String module : D3_MODULES) {
+            java.util.Properties pom = new java.util.Properties();
+            try (InputStream in = getClass().getResourceAsStream("/META-INF/maven/org.webjars.npm/" + module + "/pom.properties")) {
+                pom.load(Objects.requireNonNull(in, module + ": нет WebJar в зависимостях"));
+            }
+            String path = "/META-INF/resources/webjars/" + module + "/" + pom.getProperty("version") + "/dist/" + module + ".min.js";
+            try (InputStream in = getClass().getResourceAsStream(path)) {
+                d3.append(new String(Objects.requireNonNull(in, path).readAllBytes(), StandardCharsets.UTF_8)).append('\n');
+            }
+        }
+        Files.writeString(out.resolve("assets/d3-zoom.min.js"), d3, StandardCharsets.UTF_8);
     }
 
     // =====================================================================
@@ -225,6 +250,16 @@ public final class SiteGenerator {
     // =====================================================================
     // Главная и хронология
     // =====================================================================
+
+    /** Линия времени: страница с данными внутри и те же данные отдельным файлом timeline.json. */
+    private void renderTimeline() throws IOException {
+        Integer now = vault.now().map(Note.Now::year).orElse(null);
+        Map<String, Object> data = new TimelineBuilder(vault, n -> Optional.ofNullable(urls.get(n))).build(now);
+        String json = Json.write(data);
+        Files.writeString(out.resolve("timeline.json"), json, StandardCharsets.UTF_8);
+        // Данные встраиваем и в саму страницу: fetch("timeline.json") не работает, если открыть сайт с диска
+        render("timeline", "liniya.html", "Линия времени", Map.of("timelineJson", json));
+    }
 
     private void renderIndex() throws IOException {
         List<Note.Event> events = canonEvents(e -> e.year() != null);

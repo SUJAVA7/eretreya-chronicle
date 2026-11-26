@@ -216,7 +216,8 @@ Obsidian (канон)  ──git push──►  GitHub Actions  ──Java-ге�
 - **Два репозитория:**
   - `eretreya-chronicle` (этот, публичный) — код, GitHub Actions, публикация на Pages;
   - `eretreya-vault` (приватный) — хранилище Obsidian. Actions забирает его по токену из секретов;
-    хранилище при пуше отправляет `repository_dispatch` в этот репозиторий, чтобы пересобрать сайт.
+    хранилище при пуше запускает workflow сайта через API (`workflow_dispatch`, этап 6 — так токену хватает права
+    «Actions: write» и не нужно право писать код).
   - Локально: `C:\Users\SUJAVA\IdeaProjects\eretreya-chronicle` и `C:\Users\SUJAVA\IdeaProjects\eretreya-vault`.
 - **Одобренные заявки:** сервер сам коммитит **новую** заметку в хранилище через GitHub API.
   Существующие заметки сервер не меняет никогда. Токен — только в переменных окружения Render.

@@ -1,0 +1,76 @@
+# Сборка летописи и выкладка на GitHub Pages.
+#
+# Когда запускается:
+#   - пуш в main этого репозитория (поменялся код генератора);
+#   - сигнал из приватного хранилища eretreya-vault (мастер добавил или поправил заметку) —
+#     хранилище вызывает этот workflow через API (workflow_dispatch), см. его .github/workflows/notify.yml;
+#   - вручную кнопкой «Run workflow» во вкладке Actions.
+#
+# Секреты (Settings → Secrets and variables → Actions):
+#   VAULT_READ_TOKEN — fine-grained токен ТОЛЬКО на чтение (Contents: Read) репозитория eretreya-vault.
+#
+# Журнал этой сборки публичный, поэтому генератор, увидев CI=true, не пишет предупреждений
+# о ссылках на скрытые заметки (тайны мастеров).
+name: Сборка и выкладка летописи
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Минимальные права: читать код, выкладывать Pages. Больше этому workflow ничего не нужно.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Две сборки подряд не мешают друг другу: вторая ждёт первую, а не отменяет её на полпути выкладки
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Код генератора
+        uses: actions/checkout@v7
+
+      - name: Хранилище Obsidian (приватный репозиторий)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/eretreya-vault
+          token: ${{ secrets.VAULT_READ_TOKEN }}
+          path: vault
+          persist-credentials: false # токен не остаётся в .git/config после скачивания
+
+      - name: Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Сборка и тесты
+        run: ./mvnw -B package
+
+      - name: Сборка сайта из хранилища
+        run: java -jar generator/target/generator.jar vault site
+
+      - uses: actions/configure-pages@v6
+
+      - name: Готовый сайт — в артефакт для Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Выкладка на GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

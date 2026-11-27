@@ -29,7 +29,8 @@ public class SubmissionRepository {
             title, character_name, epoch, world_year, what_happened, contemporaries,
             edited_title, edited_character_name, edited_epoch, edited_world_year,
             edited_what_happened, edited_contemporaries,
-            master_comment, reviewed_by, reviewed_at, created_at
+            importance, master_comment, reviewed_by, reviewed_at, created_at,
+            note_path, note_commit, note_error
             """;
 
     private final JdbcClient jdbc;
@@ -109,20 +110,39 @@ public class SubmissionRepository {
      * Решение мастера. {@code AND status = 'PENDING'} в запросе — защита от двух мастеров сразу:
      * если другой мастер уже решил эту заявку, наш UPDATE не найдёт строку и вернёт {@code false}.
      */
-    public boolean decide(long id, Status decision, String comment, String master) {
+    public boolean decide(long id, Status decision, String importance, String comment, String master) {
         if (decision == Status.PENDING) {
             throw new IllegalArgumentException("Решение не может быть «на проверке»");
         }
         return jdbc.sql("""
                         UPDATE submission
-                        SET status = :status, master_comment = :comment, reviewed_by = :master, reviewed_at = now()
+                        SET status = :status, importance = :importance, master_comment = :comment,
+                            reviewed_by = :master, reviewed_at = now()
                         WHERE id = :id AND status = 'PENDING'
                         """)
                 .param("status", decision.name())
+                .param("importance", importance)
                 .param("comment", comment)
                 .param("master", master)
                 .param("id", id)
                 .update() == 1;
+    }
+
+    /** Заметка создана: запоминаем путь и коммит, прошлую ошибку стираем. */
+    public void markNoteCreated(long id, String path, String commit) {
+        jdbc.sql("UPDATE submission SET note_path = :path, note_commit = :commit, note_error = NULL WHERE id = :id")
+                .param("path", path)
+                .param("commit", commit)
+                .param("id", id)
+                .update();
+    }
+
+    /** Заметку создать не удалось — запоминаем почему, чтобы мастер увидел и нажал «Повторить». */
+    public void markNoteFailed(long id, String error) {
+        jdbc.sql("UPDATE submission SET note_error = :error WHERE id = :id AND note_path IS NULL")
+                .param("error", error)
+                .param("id", id)
+                .update();
     }
 
     private static Submission map(ResultSet rs, int row) throws SQLException {
@@ -136,10 +156,12 @@ public class SubmissionRepository {
                 new Story(rs.getString("edited_title"), rs.getString("edited_character_name"),
                         rs.getString("edited_epoch"), rs.getObject("edited_world_year", Integer.class),
                         rs.getString("edited_what_happened"), rs.getString("edited_contemporaries")),
+                rs.getString("importance"),
                 rs.getString("master_comment"),
                 rs.getString("reviewed_by"),
                 instant(rs.getTimestamp("reviewed_at")),
-                instant(rs.getTimestamp("created_at")));
+                instant(rs.getTimestamp("created_at")),
+                new Submission.Note(rs.getString("note_path"), rs.getString("note_commit"), rs.getString("note_error")));
     }
 
     private static Instant instant(Timestamp ts) {

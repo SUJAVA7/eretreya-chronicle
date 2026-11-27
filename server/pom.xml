@@ -83,6 +83,12 @@
         </dependency>
 
         <!-- Тесты -->
+        <!-- core в тестах: заметку, которую пишет сервер, проверяем настоящим парсером генератора -->
+        <dependency>
+            <groupId>io.github.sujava7.eretreya</groupId>
+            <artifactId>core</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

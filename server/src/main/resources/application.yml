@@ -42,3 +42,9 @@ eretreya:
   rate-limit: 5                 # заявок с одного адреса…
   rate-period: 1h               # …за такое время
   min-fill-time: 4s             # быстрее форму заполняют только боты
+  vault:
+    repo: ${VAULT_REPO:SUJAVA7/eretreya-vault}
+    branch: main
+    folder: Летопись               # новые записи игроков — в папку событий
+    token: ${VAULT_TOKEN:}         # пусто — заметки не создаются, мастер видит «хранилище не подключено»
+    api-url: https://api.github.com

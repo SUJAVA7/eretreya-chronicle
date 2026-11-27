@@ -160,15 +160,38 @@ class ServerIntegrationTest {
                         .param("epoch", "Эпоха Сотворения")
                         .param("year", "14")
                         .param("whatHappened", "Булькан утопил серый цветок.")
-                        .param("contemporaries", ""))
-                .andExpect(redirectedUrl("/moderatsiya"));
+                        .param("contemporaries", "")
+                        .param("importance", "важное"))
+                // В тестах токена хранилища нет: заявка одобрена, но заметка не создана — мастер видит «Повторить»
+                .andExpect(redirectedUrl("/moderatsiya/" + id));
 
-        var row = jdbc.sql("SELECT status, title, edited_title, reviewed_by FROM submission WHERE id = :id")
+        var row = jdbc.sql("SELECT status, title, edited_title, reviewed_by, importance, note_path, note_error FROM submission WHERE id = :id")
                 .param("id", id).query().singleRow();
         assertThat(row.get("status")).isEqualTo("APPROVED");
+        assertThat(row.get("importance")).isEqualTo("важное");
+        assertThat(row.get("note_path")).isNull();
+        assertThat((String) row.get("note_error")).contains("VAULT_TOKEN");
         assertThat(row.get("title")).as("текст игрока не тронут").isEqualTo("Сырая заявка");
         assertThat(row.get("edited_title")).isEqualTo("Судьба серого цветка");
         assertThat(row.get("reviewed_by")).isEqualTo("SUJAVA7");
+    }
+
+    @Test
+    void безЭпохиИГодаОдобритьНельзяНоПравкиСохраняются() throws Exception {
+        mvc.perform(post("/api/zayavki").contentType(MediaType.APPLICATION_JSON).with(from(nextIp())).content("""
+                        {"playerName":"Лиса","title":"Без даты","whatHappened":"Что-то было.","startedAt":%d}
+                        """.formatted(System.currentTimeMillis() - 30_000)))
+                .andExpect(status().isCreated());
+        long id = jdbc.sql("SELECT id FROM submission WHERE title = 'Без даты'").query(Long.class).single();
+
+        mvc.perform(post("/moderatsiya/" + id).with(master("SUJAVA7")).with(csrf())
+                        .param("action", "approve").param("title", "Без даты").param("whatHappened", "Что-то было.")
+                        .param("characterName", "Искрыч").param("importance", "малое"))
+                .andExpect(redirectedUrl("/moderatsiya/" + id));
+
+        var row = jdbc.sql("SELECT status, edited_character_name FROM submission WHERE id = :id").param("id", id).query().singleRow();
+        assertThat(row.get("status")).isEqualTo("PENDING");
+        assertThat(row.get("edited_character_name")).as("правка не потерялась").isEqualTo("Искрыч");
     }
 
     @Test

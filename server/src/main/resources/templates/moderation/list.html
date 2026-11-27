@@ -30,6 +30,7 @@
                 · <span th:text="${@dates.format(s.createdAt())}">дата</span>
                 <th:block th:if="${s.edited()}"> · <em>с правками</em></th:block>
                 <th:block th:if="${s.reviewedBy() != null}"> · решил <span th:text="${s.reviewedBy()}">мастер</span></th:block>
+                <th:block th:if="${s.noteMissing()}"> · <strong class="warn">заметка не создана</strong></th:block>
             </span>
         </li>
     </ol>

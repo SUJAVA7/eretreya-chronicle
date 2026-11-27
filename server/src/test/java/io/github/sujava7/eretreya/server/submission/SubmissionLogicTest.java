@@ -32,7 +32,8 @@ class SubmissionLogicTest {
     @Test
     void итоговыйТекстСобираетсяИзПравокИОригинала() {
         var s = new Submission(1, Status.PENDING, "ник", original,
-                new Story("Судьба серого цветка", "", null, null, null, null), null, null, null, Instant.now());
+                new Story("Судьба серого цветка", "", null, null, null, null), null, null, null, null, Instant.now(),
+                Submission.Note.NONE);
 
         assertThat(s.current()).isEqualTo(new Story("Судьба серого цветка", null, null, 14, "Нашли цветок.", null));
         assertThat(s.edited()).isTrue();

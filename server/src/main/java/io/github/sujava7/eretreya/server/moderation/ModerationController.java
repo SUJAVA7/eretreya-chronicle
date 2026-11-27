@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import io.github.sujava7.eretreya.server.note.NotePublisher;
 import io.github.sujava7.eretreya.server.submission.Submission;
 import io.github.sujava7.eretreya.server.submission.Submission.Status;
 import io.github.sujava7.eretreya.server.submission.Submission.Story;
@@ -31,7 +32,8 @@ public class ModerationController {
 
     /** Что приходит из формы на странице заявки. */
     public record EditForm(String title, String characterName, String epoch, Integer year,
-                           String whatHappened, String contemporaries, String comment, String action) {
+                           String whatHappened, String contemporaries, String importance, String comment,
+                           String action) {
 
         Story story() {
             return new Story(title, characterName, epoch, year, whatHappened, contemporaries);
@@ -39,9 +41,11 @@ public class ModerationController {
     }
 
     private final SubmissionService service;
+    private final NotePublisher notes;
 
-    public ModerationController(SubmissionService service) {
+    public ModerationController(SubmissionService service, NotePublisher notes) {
         this.service = service;
+        this.notes = notes;
     }
 
     @GetMapping("/")
@@ -71,6 +75,7 @@ public class ModerationController {
         Submission s = found.get();
         model.addAttribute("s", s);
         model.addAttribute("current", s.current());
+        model.addAttribute("importances", Submission.IMPORTANCE);
         model.addAttribute("master", master.getName());
         return "moderation/detail";
     }
@@ -84,11 +89,18 @@ public class ModerationController {
             return "redirect:/moderatsiya/" + id;
         }
         String who = master.getName();
+        if ("publish".equals(form.action())) {
+            return publish(id, flash);
+        }
         Outcome outcome = switch (form.action() == null ? "" : form.action()) {
-            case "approve" -> service.approve(id, form.story(), form.comment(), who);
+            case "approve" -> service.approve(id, form.story(), form.importance(), form.comment(), who);
             case "reject" -> service.reject(id, form.comment(), who);
             default -> service.saveEdits(id, form.story());
         };
+        if (outcome == Outcome.DONE && "approve".equals(form.action())) {
+            // Одобрение уже в базе. Теперь — заметка в хранилище (вне транзакции, см. NotePublisher)
+            return publish(id, flash);
+        }
         if (outcome == Outcome.DONE) {
             flash.addFlashAttribute("message", switch (form.action() == null ? "" : form.action()) {
                 case "approve" -> "Заявка №" + id + " одобрена.";
@@ -103,8 +115,26 @@ public class ModerationController {
             case ALREADY_DECIDED -> "Эту заявку уже решил другой мастер.";
             case COMMENT_REQUIRED -> "Чтобы отклонить, напиши игроку, почему.";
             case REQUIRED_FIELD_CLEARED -> "Название и «Что произошло» не могут быть пустыми.";
+            case EPOCH_AND_YEAR_REQUIRED -> "Перед одобрением укажи эпоху и год — без них событие не встанет на линию времени. Правки сохранены.";
+            case IMPORTANCE_INVALID -> "Выбери важность: малое, важное или великое.";
             case DONE -> throw new IllegalStateException();
         });
+        return "redirect:/moderatsiya/" + id;
+    }
+
+    /** Создать заметку для одобренной заявки (сразу после одобрения или кнопкой «Повторить»). */
+    private String publish(long id, RedirectAttributes flash) {
+        var found = service.find(id);
+        if (found.isEmpty()) {
+            flash.addFlashAttribute("error", "Заявки №" + id + " нет.");
+            return "redirect:/moderatsiya";
+        }
+        NotePublisher.Result result = notes.publish(found.get());
+        if (result.created()) {
+            flash.addFlashAttribute("message", "Заявка №" + id + " одобрена. " + result.message());
+            return "redirect:/moderatsiya";
+        }
+        flash.addFlashAttribute("error", "Заявка №" + id + " одобрена, но заметка не создана. " + result.message());
         return "redirect:/moderatsiya/" + id;
     }
 

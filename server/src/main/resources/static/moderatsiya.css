@@ -64,3 +64,11 @@ input, textarea { display: block; width: 100%; box-sizing: border-box; margin-to
 .actions .approve { background: var(--ok); border-color: var(--ok); color: #fff; }
 .actions .reject { border-color: var(--err); color: var(--err); }
 fieldset:disabled .actions { display: none; }
+
+/* Статус заметки в хранилище */
+.note { padding: 0.5rem 0.75rem; border-left: 4px solid; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.note.ok { border-color: var(--ok); background: #e7f0de; }
+.note.err { border-color: var(--err); background: #f6e0da; }
+.note button { font: inherit; padding: 0.2rem 0.8rem; border: 1px solid var(--err); background: var(--paper); color: var(--err); cursor: pointer; }
+select { display: block; margin-top: 0.2rem; padding: 0.3rem 0.4rem; font: 1rem Georgia, serif; background: #fffaf2; border: 1px solid var(--rule); }
+.warn { color: var(--err); }

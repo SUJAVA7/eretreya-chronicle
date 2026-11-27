@@ -7,11 +7,14 @@ import java.time.Instant;
  *
  * @param original      что прислал игрок (не меняется)
  * @param edits         правки мастера: {@code null} в поле — «не правили», пустая строка — «очистили»
+ * @param importance    важность, выбранная мастером при одобрении ({@code малое}, {@code важное}, {@code великое})
  * @param masterComment причина отказа или пометка мастера
  * @param reviewedBy    логин GitHub мастера, принявшего решение
+ * @param note          что стало с заметкой в хранилище (только у одобренных)
  */
 public record Submission(long id, Status status, String playerName, Story original, Story edits,
-                         String masterComment, String reviewedBy, Instant reviewedAt, Instant createdAt) {
+                         String importance, String masterComment, String reviewedBy, Instant reviewedAt,
+                         Instant createdAt, Note note) {
 
     public enum Status {
         PENDING("на проверке"), APPROVED("одобрено"), REJECTED("отклонено");
@@ -27,6 +30,9 @@ public record Submission(long id, Status status, String playerName, Story origin
         }
     }
 
+    /** Допустимые значения важности — те же, что в поле «важность» заметки. */
+    public static final java.util.List<String> IMPORTANCE = java.util.List.of("малое", "важное", "великое");
+
     /**
      * Текст записи, который можно править: всё, кроме имени игрока.
      * Одна и та же запись описывает и текст игрока, и правки мастера.
@@ -35,6 +41,22 @@ public record Submission(long id, Status status, String playerName, Story origin
                         String whatHappened, String contemporaries) {
 
         public static final Story NO_EDITS = new Story(null, null, null, null, null, null);
+    }
+
+    /**
+     * Заметка в хранилище.
+     *
+     * @param path   путь в eretreya-vault, например {@code Летопись/Судьба серого цветка.md}; {@code null} — ещё нет
+     * @param commit коммит, которым заметка создана
+     * @param error  почему создать не удалось
+     */
+    public record Note(String path, String commit, String error) {
+
+        public static final Note NONE = new Note(null, null, null);
+
+        public boolean created() {
+            return path != null;
+        }
     }
 
     /** Итоговый текст: правка мастера, если она есть, иначе текст игрока. Его и увидит летопись. */
@@ -50,6 +72,11 @@ public record Submission(long id, Status status, String playerName, Story origin
 
     public boolean edited() {
         return !edits.equals(Story.NO_EDITS);
+    }
+
+    /** Одобрена, а заметки нет — значит, на странице модерации нужна кнопка «Повторить». */
+    public boolean noteMissing() {
+        return status == Status.APPROVED && !note.created();
     }
 
     private static String pick(String edit, String original) {

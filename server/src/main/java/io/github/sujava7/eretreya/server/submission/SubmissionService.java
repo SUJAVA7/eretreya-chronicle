@@ -19,7 +19,12 @@ import io.github.sujava7.eretreya.server.submission.Submission.Story;
 public class SubmissionService {
 
     /** Чем закончилось действие мастера — контроллер превращает это в понятное сообщение. */
-    public enum Outcome { DONE, NOT_FOUND, ALREADY_DECIDED, COMMENT_REQUIRED, REQUIRED_FIELD_CLEARED }
+    public enum Outcome {
+        DONE, NOT_FOUND, ALREADY_DECIDED, COMMENT_REQUIRED, REQUIRED_FIELD_CLEARED,
+        /** Без эпохи и года событие не встанет на линию времени — одобрять рано. */
+        EPOCH_AND_YEAR_REQUIRED,
+        IMPORTANCE_INVALID
+    }
 
     private final SubmissionRepository repository;
 
@@ -65,12 +70,21 @@ public class SubmissionService {
      * (не бывает «одобрено, но правки потерялись»).
      */
     @Transactional
-    public Outcome approve(long id, Story form, String comment, String master) {
+    public Outcome approve(long id, Story form, String importance, String comment, String master) {
+        if (importance == null || !Submission.IMPORTANCE.contains(importance)) {
+            return Outcome.IMPORTANCE_INVALID;
+        }
         Outcome saved = saveEdits(id, form);
         if (saved != Outcome.DONE) {
             return saved;
         }
-        return repository.decide(id, Status.APPROVED, Text.clean(comment), master) ? Outcome.DONE : Outcome.ALREADY_DECIDED;
+        // Проверяем итоговый текст (с правками): эпоху и год мастер мог дописать прямо сейчас
+        Story current = repository.find(id).orElseThrow().current();
+        if (current.epoch() == null || current.year() == null) {
+            return Outcome.EPOCH_AND_YEAR_REQUIRED; // правки при этом сохранены — мастеру не придётся вводить их заново
+        }
+        return repository.decide(id, Status.APPROVED, importance, Text.clean(comment), master)
+                ? Outcome.DONE : Outcome.ALREADY_DECIDED;
     }
 
     /** Отклонить. Игрок должен понять, почему, — поэтому без комментария нельзя. */
@@ -83,7 +97,7 @@ public class SubmissionService {
         if (repository.find(id).isEmpty()) {
             return Outcome.NOT_FOUND;
         }
-        return repository.decide(id, Status.REJECTED, reason, master) ? Outcome.DONE : Outcome.ALREADY_DECIDED;
+        return repository.decide(id, Status.REJECTED, null, reason, master) ? Outcome.DONE : Outcome.ALREADY_DECIDED;
     }
 
     /**

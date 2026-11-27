@@ -16,6 +16,14 @@
         <th:block th:if="${s.reviewedBy() != null}"> · решил <strong th:text="${s.reviewedBy()}">мастер</strong>
             <span th:text="${@dates.format(s.reviewedAt())}">дата</span></th:block>
     </p>
+    <!-- Что стало с заметкой в хранилище -->
+    <p class="note ok" th:if="${s.note().created()}">
+        Заметка в хранилище: <code th:text="${s.note().path()}">Летопись/….md</code>
+    </p>
+    <form class="note err" method="post" th:if="${s.noteMissing()}" th:action="@{/moderatsiya/{id}(id=${s.id()})}">
+        <span>Заметка в хранилище не создана<th:block th:if="${s.note().error() != null}">: <span th:text="${s.note().error()}">причина</span></th:block></span>
+        <button type="submit" name="action" value="publish">Повторить</button>
+    </form>
     <p class="comment" th:if="${s.masterComment() != null}">
         Комментарий мастера: <span th:text="${s.masterComment()}">…</span>
     </p>
@@ -43,11 +51,18 @@
                     <label>Название <input name="title" th:value="${current.title()}" maxlength="150" required></label>
                     <label>Персонаж <input name="characterName" th:value="${current.characterName()}" maxlength="120"></label>
                     <div class="row">
-                        <label>Эпоха <input name="epoch" th:value="${current.epoch()}" maxlength="120"></label>
-                        <label>Год <input name="year" type="number" min="0" th:value="${current.year()}"></label>
+                        <label>Эпоха <span class="hint">(нужна для одобрения)</span>
+                            <input name="epoch" th:value="${current.epoch()}" maxlength="120"></label>
+                        <label>Год <span class="hint">(нужен)</span>
+                            <input name="year" type="number" min="0" th:value="${current.year()}"></label>
                     </div>
                     <label>Что произошло <textarea name="whatHappened" rows="8" maxlength="5000" required th:text="${current.whatHappened()}"></textarea></label>
                     <label>Как это видели современники <textarea name="contemporaries" rows="5" maxlength="3000" th:text="${current.contemporaries()}"></textarea></label>
+                    <label>Важность
+                        <select name="importance">
+                            <option th:each="i : ${importances}" th:value="${i}" th:text="${i}"
+                                    th:selected="${i == (s.importance() ?: 'малое')}">малое</option>
+                        </select></label>
                     <label>Комментарий мастера <span class="hint">(обязателен при отказе — его увидит игрок)</span>
                         <textarea name="comment" rows="3"></textarea></label>
                     <div class="actions">

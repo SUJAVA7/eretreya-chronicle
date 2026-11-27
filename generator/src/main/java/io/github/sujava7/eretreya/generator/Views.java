@@ -32,6 +32,17 @@ public final class Views {
     public record NavItem(String label, String href, boolean active) {
     }
 
+    /**
+     * Пункт верхнего меню: либо ссылка ({@code href}), либо группа со списком ({@code items}).
+     *
+     * @param active в этом пункте (или в его группе) — текущая страница
+     */
+    public record NavEntry(String label, String href, boolean active, List<NavItem> items) {
+        public boolean group() {
+            return !items.isEmpty();
+        }
+    }
+
     /** Строка в карточке заметки: «Место: Лес вокруг Целеста». */
     public record Fact(String label, List<LinkView> values) {
     }

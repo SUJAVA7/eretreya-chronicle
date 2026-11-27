@@ -55,38 +55,196 @@ a:focus-visible {
 
 /* ---------- шапка ---------- */
 
+/*
+ * Шапка прозрачная: за ней видны сезонные украшения (снег, листья, солнце).
+ * Пять пунктов меню, два из них — группы со списком; «Предложить запись» — выделенная кнопка.
+ */
 .site-header {
-  padding: 1.25rem 1rem 0.75rem;
+  position: relative;
+  padding: 1.6rem 1rem 1rem;
   text-align: center;
-  border-bottom: 1px solid var(--rule);
-  background: var(--paper);
 }
 
 .site-title {
   font-family: var(--font-title);
-  font-size: 1.6rem;
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
   color: var(--ink);
   text-decoration: none;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+}
+
+/* Орнамент под названием: ——— ✦ ——— */
+.ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0.35rem auto 0.9rem;
+  max-width: 22rem;
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.ornament span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to var(--dir, right), transparent, var(--accent-soft));
+}
+
+.ornament span:last-child {
+  --dir: left;
 }
 
 .site-nav {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.25rem 1rem;
-  margin-top: 0.5rem;
-  font-size: 0.9rem;
+  align-items: center;
+  gap: 0.3rem 1.6rem;
+  font-family: var(--font-title);
+  font-size: 1.05rem;
 }
 
-.site-nav a {
+.site-nav a,
+.nav-group summary {
   color: var(--ink-soft);
   text-decoration: none;
+  padding: 0.2rem 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
 }
 
-.site-nav a[aria-current="page"] {
+.site-nav a:hover,
+.nav-group summary:hover {
   color: var(--accent);
-  border-bottom: 2px solid var(--accent);
+}
+
+/* Текущий раздел — тонкая черта снизу */
+.site-nav > a[aria-current="page"],
+.nav-group.active summary {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+/* Группа со списком */
+.nav-group {
+  position: relative;
+}
+
+.nav-group summary {
+  list-style: none; /* убираем стандартный треугольник браузера… */
+}
+
+.nav-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-group summary::after {
+  content: " ▾"; /* …и ставим свой, поаккуратнее */
+  font-size: 0.75em;
+  color: var(--accent);
+}
+
+.nav-group ul {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 13rem;
+  margin: 0;
+  padding: 0.4rem 0;
+  list-style: none;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+
+.nav-group li a {
+  display: block;
+  padding: 0.4rem 1.1rem;
+  border: none;
+  font-family: var(--font-body);
+}
+
+.nav-group li a:hover {
+  background: var(--paper-deep);
+}
+
+.nav-group li a[aria-current="page"] {
+  color: var(--accent);
+}
+
+.nav-group li a[aria-current="page"]::before {
+  content: "✦ ";
+  font-size: 0.8em;
+}
+
+/* «Предложить запись» — главное действие для игрока */
+.site-nav a.nav-cta {
+  padding: 0.2rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--paper); /* плотный фон: текст читается, даже если за кнопкой солнце или листья */
+}
+
+.site-nav a.nav-cta:hover,
+.site-nav a.nav-cta[aria-current="page"] {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+/* Кнопка меню — только на телефоне */
+.nav-toggle {
+  display: none;
+  font: inherit;
+  font-family: var(--font-title);
+  padding: 0.3rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+@media (max-width: 40rem) {
+  .site-header {
+    /* поля по бокам — чтобы название не залезало под значок сезона в углу */
+    padding: 1.1rem 3.2rem 0.8rem;
+  }
+
+  .js .nav-toggle:not([hidden]) {
+    display: inline-block;
+  }
+
+  /* Меню свёрнуто, пока не нажали «Меню» (только если работает JavaScript) */
+  .js .site-nav {
+    display: none;
+  }
+
+  .js .site-header.nav-open .site-nav {
+    display: flex;
+  }
+
+  .site-nav {
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-top: 0.6rem;
+  }
+
+  /* На телефоне группы раскрываются прямо в столбце, без всплывающего окна */
+  .nav-group ul {
+    position: static;
+    transform: none;
+    box-shadow: none;
+    border: none;
+    background: transparent;
+    text-align: center;
+    padding: 0;
+  }
 }
 
 /* ---------- страница ---------- */

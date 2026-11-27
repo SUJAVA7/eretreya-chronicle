@@ -107,23 +107,60 @@ html[data-season="autumn"] .timeline {
 
 /* ---------- переключатель сезонов ---------- */
 
-.season-switch {
-  display: inline-flex;
-  gap: 0.15rem;
-  margin-top: 0.6rem;
-  padding: 0.15rem;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  font-size: 0.85rem;
+/* Один круглый значок в углу шапки; по щелчку — список сезонов */
+.season-picker {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 11;
+  font-size: 0.9rem;
 }
 
-.season-switch[hidden] {
+.season-picker[hidden] {
   display: none;
+}
+
+.season-picker summary {
+  list-style: none;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.season-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.season-picker summary:hover {
+  transform: rotate(20deg);
+}
+
+.season-switch {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 9rem;
+  padding: 0.3rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
 }
 
 .season-switch button {
   font: inherit;
-  padding: 0.15rem 0.55rem;
+  text-align: left;
+  padding: 0.35rem 0.7rem;
   border: none;
   border-radius: 2px;
   background: none;
@@ -131,7 +168,14 @@ html[data-season="autumn"] .timeline {
   cursor: pointer;
 }
 
+.season-switch button span {
+  display: inline-block;
+  width: 1.3em;
+  color: var(--accent);
+}
+
 .season-switch button:hover {
+  background: var(--paper-deep);
   color: var(--ink);
 }
 
@@ -140,11 +184,23 @@ html[data-season="autumn"] .timeline {
   color: var(--paper);
 }
 
+.season-switch button[aria-pressed="true"] span {
+  color: var(--paper);
+}
+
+@media (max-width: 40rem) {
+  .season-picker {
+    top: 0.6rem;
+    right: 0.6rem;
+  }
+}
+
 /* ---------- украшения ---------- */
 
 /*
- * Слой украшений лежит ПОД шапкой и страницей: снег, лепестки, светлячки и листья видны на полях
- * вокруг пергамента, но никогда не закрывают текст. На узком экране полей нет — и украшений не видно.
+ * Слой украшений лежит ПОД страницей, но НАД фоном: снег, листья, лепестки и солнце видны на полях
+ * и в прозрачной шапке, но никогда не закрывают текст. На узком экране полей почти нет,
+ * поэтому частиц там вдвое меньше (см. seasons.js).
  */
 .decor {
   position: fixed;
@@ -154,69 +210,142 @@ html[data-season="autumn"] .timeline {
   pointer-events: none;
 }
 
-.site-header,
 .page,
 .site-footer {
   position: relative;
   z-index: 1;
 }
 
+/* Шапка — на слой выше страницы: иначе выпадающие списки меню уходят под пергамент */
+.site-header {
+  z-index: 2;
+}
+
 .decor i {
+  --spin: 0deg;
+  --alpha: 0.85;
   position: absolute;
-  top: -5vh;
+  top: -6vh;
   left: var(--x);
   width: var(--size);
   height: var(--size);
-  animation: decor-fall var(--dur) linear var(--delay) infinite;
   opacity: 0;
+  animation: decor-fall var(--dur) linear var(--delay) infinite;
 }
 
+/* Падение с покачиванием: частицу сносит ветром (--drift) и раскачивает из стороны в сторону (--sway) */
 @keyframes decor-fall {
   0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
-  10% { opacity: var(--alpha, 0.8); }
-  90% { opacity: var(--alpha, 0.8); }
-  100% { transform: translate(var(--drift), 110vh) rotate(var(--spin, 0deg)); opacity: 0; }
+  8% { opacity: var(--alpha); }
+  25% { transform: translate(calc(var(--drift) * 0.25 + var(--sway)), 28vh) rotate(calc(var(--spin) * 0.25)); }
+  50% { transform: translate(calc(var(--drift) * 0.5 - var(--sway)), 56vh) rotate(calc(var(--spin) * 0.5)); }
+  75% { transform: translate(calc(var(--drift) * 0.75 + var(--sway)), 84vh) rotate(calc(var(--spin) * 0.75)); }
+  92% { opacity: var(--alpha); }
+  100% { transform: translate(var(--drift), 112vh) rotate(var(--spin)); opacity: 0; }
 }
 
-/* Зима: медленно падающий снег */
+/* Зима: снег — мягкие светящиеся хлопья разного размера */
 .decor-snow i {
   border-radius: 50%;
-  background: var(--decor);
-  box-shadow: 0 0 4px rgb(120 150 190 / 0.6);
+  background: radial-gradient(circle at 35% 35%, #fff, #e6f0ff 60%, rgb(230 240 255 / 0.4));
+  box-shadow: 0 0 6px rgb(150 180 220 / 0.7);
+  --alpha: 0.95;
+}
+
+.decor-snow i:nth-child(4n) {
+  filter: blur(1px); /* часть снежинок «дальше» — так появляется глубина */
+  --alpha: 0.6;
+}
+
+/* Весна: лепестки — вытянутые, розовые и белые, кружатся */
+.decor-petal i {
+  height: calc(var(--size) * 0.62);
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #fbd3e0, #f2a7c0);
+  --spin: 600deg;
+}
+
+.decor-petal i:nth-child(3n) {
+  background: linear-gradient(135deg, #fff6fa, #f7cfdd);
+}
+
+/* Осень: листья — медь, янтарь, багрянец, с прожилкой */
+.decor-leaf i {
+  border-radius: 0 85% 0 85%;
+  background:
+    linear-gradient(135deg, transparent 47%, rgb(80 30 10 / 0.35) 49%, rgb(80 30 10 / 0.35) 51%, transparent 53%),
+    linear-gradient(135deg, #e3913a, #b8501d);
+  --spin: 720deg;
   --alpha: 0.9;
 }
 
-/* Весна: лепестки — вытянутые, кружатся */
-.decor-petal i {
-  height: calc(var(--size) * 0.6);
-  border-radius: 80% 0 80% 0;
-  background: var(--decor);
-  --alpha: 0.85;
-  --spin: 540deg;
-}
-
-/* Осень: листья — медь и янтарь */
-.decor-leaf i {
-  border-radius: 0 80% 0 80%;
-  background: var(--decor);
-  --alpha: 0.75;
-  --spin: 720deg;
-}
-
 .decor-leaf i:nth-child(3n) {
-  background: #d9902b;
+  background:
+    linear-gradient(135deg, transparent 47%, rgb(80 30 10 / 0.35) 49%, rgb(80 30 10 / 0.35) 51%, transparent 53%),
+    linear-gradient(135deg, #f0c04a, #d98a1f);
 }
 
 .decor-leaf i:nth-child(3n + 1) {
-  background: #9a3a17;
+  background:
+    linear-gradient(135deg, transparent 47%, rgb(60 10 5 / 0.35) 49%, rgb(60 10 5 / 0.35) 51%, transparent 53%),
+    linear-gradient(135deg, #b8401e, #7d2412);
 }
 
-/* Лето днём: солнечные блики — мягкие пятна света, разгораются и гаснут на месте */
-.decor-glint i {
-  top: var(--y);
+/* Лето днём: солнце в правом верхнем углу; лучи медленно вращаются в разные стороны */
+.decor-sun {
+  position: absolute;
+  top: -170px;
+  right: -170px;
+  width: 640px;
+  height: 640px;
+}
+
+.decor-sun span {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 236 170 / 0.9), rgb(255 236 170 / 0) 70%);
-  animation: decor-glow var(--dur) ease-in-out var(--delay) infinite;
+}
+
+.decor-sun .disc {
+  inset: 32%;
+  background: radial-gradient(circle, #fffdf0 0%, #ffe48a 30%, #ffc23d 55%, rgb(255 180 50 / 0) 72%);
+  box-shadow: 0 0 90px 50px rgb(255 190 70 / 0.55);
+}
+
+.decor-sun .rays {
+  background: repeating-conic-gradient(from 0deg, rgb(255 180 60 / 0.5) 0deg 5deg, transparent 5deg 18deg);
+  /* Лучи гаснут к краям — маска из радиального градиента */
+  mask: radial-gradient(circle, #000 25%, transparent 70%);
+  animation: sun-spin 140s linear infinite;
+}
+
+.decor-sun .rays-slow {
+  background: repeating-conic-gradient(from 9deg, rgb(255 210 110 / 0.4) 0deg 3deg, transparent 3deg 24deg);
+  animation-duration: 220s;
+  animation-direction: reverse;
+}
+
+@keyframes sun-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* На экранах поуже солнце меньше и глубже в углу — чтобы не светило в меню */
+@media (max-width: 1100px) {
+  .decor-sun {
+    top: -230px;
+    right: -230px;
+    width: 500px;
+    height: 500px;
+  }
+}
+
+@media (max-width: 640px) {
+  .decor-sun {
+    top: -200px;
+    right: -200px;
+    width: 380px;
+    height: 380px;
+  }
 }
 
 /* Лето вечером: светлячки — маленькие огоньки, плавают и мерцают */
@@ -224,24 +353,28 @@ html[data-season="autumn"] .timeline {
   top: var(--y);
   border-radius: 50%;
   background: #f4ffb0;
-  box-shadow: 0 0 8px 3px rgb(220 255 120 / 0.7);
+  box-shadow: 0 0 10px 4px rgb(220 255 120 / 0.7);
   animation: decor-glow var(--dur) ease-in-out var(--delay) infinite,
     decor-wander calc(var(--dur) * 2.5) ease-in-out var(--delay) infinite alternate;
 }
 
 @keyframes decor-glow {
   0%, 100% { opacity: 0; }
-  50% { opacity: 0.9; }
+  50% { opacity: 0.95; }
 }
 
 @keyframes decor-wander {
   from { transform: translate(0, 0); }
-  to { transform: translate(var(--drift), -6vh); }
+  to { transform: translate(var(--drift), -8vh); }
 }
 
 /* Кто попросил систему не двигать лишнего — без анимаций и украшений */
 @media (prefers-reduced-motion: reduce) {
   .decor {
     display: none;
+  }
+
+  .season-picker summary {
+    transition: none;
   }
 }

@@ -1,13 +1,13 @@
 'use strict';
 
 /*
- * Сезонные темы: переключатель в шапке и украшения на полях.
+ * Сезонные темы: выбор оформления в шапке и украшения на полях.
  *
  * Начальную тему уже поставил крошечный скрипт в <head> (до отрисовки, чтобы не было «мигания»).
  * Здесь — всё остальное:
- *   - переключатель «Авто / Зима / Весна / Лето / Осень»; выбор запоминается в localStorage;
- *   - «Авто» — тема по реальной дате (северное полушарие);
- *   - украшения: снег, лепестки, блики (летом днём) или светлячки (летом вечером), листья.
+ *   - значок сезона в углу шапки; по щелчку — «Авто / Зима / Весна / Лето / Осень»;
+ *     выбор запоминается в localStorage, «Авто» — тема по реальной дате (северное полушарие);
+ *   - украшения: снег, лепестки, листья; летом днём — солнце с лучами, вечером — светлячки.
  *
  * Для показа тем можно открыть страницу с ?tema=winter (spring, summer, autumn) — тогда тема
  * берётся из адреса и в браузере не запоминается.
@@ -15,6 +15,8 @@
 (function () {
   const KEY = 'eretreya-season';
   const SEASONS = ['winter', 'spring', 'summer', 'autumn'];
+  const ICONS = { winter: '❄', spring: '✿', summer: '☀', autumn: '❦' };
+  const NAMES = { winter: 'зима', spring: 'весна', summer: 'лето', autumn: 'осень' };
   const html = document.documentElement;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -46,32 +48,64 @@
   }
 
   const fromUrl = new URLSearchParams(location.search).get('tema');
-  let choice = SEASONS.includes(fromUrl) ? fromUrl : (SEASONS.includes(load()) ? load() : 'auto');
+  const stored = load();
+  let choice = SEASONS.includes(fromUrl) ? fromUrl : (SEASONS.includes(stored) ? stored : 'auto');
+
+  const picker = document.querySelector('.season-picker');
 
   function apply() {
     const season = choice === 'auto' ? bySeasonDate() : choice;
     html.dataset.season = season;
-    document.querySelectorAll('.season-switch button').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.season === choice));
-    });
+    if (picker) {
+      picker.querySelector('.season-icon').textContent = ICONS[season];
+      picker.querySelector('summary').setAttribute('aria-label',
+        `Оформление: ${NAMES[season]}${choice === 'auto' ? ' (по дате)' : ''}. Сменить`);
+      picker.querySelectorAll('button[data-season]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.season === choice));
+      });
+    }
     decorate(season);
   }
 
-  // ---------- переключатель ----------
-  const sw = document.querySelector('.season-switch');
-  if (sw) {
-    sw.hidden = false; // без JavaScript переключатель бесполезен, поэтому он скрыт в разметке
-    sw.addEventListener('click', (e) => {
-      const button = e.target.closest('button');
+  // ---------- выбор оформления ----------
+  if (picker) {
+    picker.hidden = false; // без JavaScript выбор бесполезен, поэтому он скрыт в разметке
+    picker.addEventListener('click', (e) => {
+      const button = e.target.closest('button[data-season]');
       if (!button) return;
       choice = button.dataset.season;
       save(choice === 'auto' ? null : choice);
       apply();
+      picker.open = false;
     });
   }
 
   // ---------- украшения ----------
   let layer = null;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  /** Падающие или парящие частицы: у каждой свои место, размер, скорость и снос ветром. */
+  function particles(kind, count, sizes, speeds) {
+    for (let i = 0; i < count; i++) {
+      const item = document.createElement('i');
+      item.style.setProperty('--x', `${rnd(-5, 100).toFixed(1)}vw`);
+      item.style.setProperty('--y', `${rnd(5, 90).toFixed(1)}vh`);
+      item.style.setProperty('--size', `${rnd(sizes[0], sizes[1]).toFixed(1)}px`);
+      item.style.setProperty('--dur', `${rnd(speeds[0], speeds[1]).toFixed(1)}s`);
+      item.style.setProperty('--delay', `${(-rnd(0, speeds[1])).toFixed(1)}s`); // отрицательная задержка: сразу «в пути»
+      item.style.setProperty('--drift', `${rnd(-15, 15).toFixed(1)}vw`);
+      item.style.setProperty('--sway', `${rnd(15, 45).toFixed(0)}px`);
+      layer.appendChild(item);
+    }
+  }
+
+  /** Летнее солнце: мягкий диск в углу и медленно вращающиеся лучи. */
+  function sun() {
+    const el = document.createElement('div');
+    el.className = 'decor-sun';
+    el.innerHTML = '<span class="rays"></span><span class="rays rays-slow"></span><span class="disc"></span>';
+    layer.appendChild(el);
+  }
 
   function decorate(season) {
     if (layer) layer.remove();
@@ -80,26 +114,20 @@
 
     const hour = new Date().getHours();
     const evening = hour >= 19 || hour < 5;
-    const kind = {
-      winter: 'snow', spring: 'petal', autumn: 'leaf', summer: evening ? 'firefly' : 'glint',
-    }[season];
+    const kind = { winter: 'snow', spring: 'petal', autumn: 'leaf', summer: evening ? 'firefly' : 'day' }[season];
+    // (не «sun»: класс слоя decor-sun совпал бы с классом самого солнца, и стили солнца достались бы слою)
 
     layer = document.createElement('div');
     layer.className = `decor decor-${kind}`;
     layer.setAttribute('aria-hidden', 'true');
-    const count = kind === 'glint' ? 10 : 16;
-    for (let i = 0; i < count; i++) {
-      const item = document.createElement('i');
-      // У каждой снежинки свои место, размер, скорость и снос ветром — иначе выглядит как узор
-      const rnd = (a, b) => a + Math.random() * (b - a);
-      const size = { snow: rnd(3, 7), petal: rnd(8, 13), leaf: rnd(10, 16), glint: rnd(40, 110), firefly: rnd(3, 5) }[kind];
-      item.style.setProperty('--x', `${rnd(0, 100).toFixed(1)}vw`);
-      item.style.setProperty('--y', `${rnd(5, 90).toFixed(1)}vh`);
-      item.style.setProperty('--size', `${size.toFixed(1)}px`);
-      item.style.setProperty('--dur', `${rnd(kind === 'snow' ? 14 : 9, kind === 'snow' ? 26 : 18).toFixed(1)}s`);
-      item.style.setProperty('--delay', `${(-rnd(0, 20)).toFixed(1)}s`); // отрицательная задержка: сразу «в пути»
-      item.style.setProperty('--drift', `${rnd(-12, 12).toFixed(1)}vw`);
-      layer.appendChild(item);
+    // На узком экране частиц меньше: и места меньше, и батарею телефона бережём
+    const scale = window.innerWidth < 640 ? 0.5 : 1;
+    switch (kind) {
+      case 'snow': particles(kind, Math.round(45 * scale), [4, 11], [12, 26]); break;
+      case 'petal': particles(kind, Math.round(32 * scale), [10, 18], [10, 20]); break;
+      case 'leaf': particles(kind, Math.round(30 * scale), [14, 26], [9, 18]); break;
+      case 'firefly': particles(kind, Math.round(24 * scale), [3, 6], [3, 7]); break;
+      case 'day': sun(); break;
     }
     document.body.prepend(layer);
   }

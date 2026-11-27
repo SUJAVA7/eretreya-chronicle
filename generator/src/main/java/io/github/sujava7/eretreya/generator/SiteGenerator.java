@@ -92,19 +92,30 @@ public final class SiteGenerator {
             NoteType.RACE, "Раса", NoteType.PLACE, "Место", NoteType.EPOCH, "Эпоха",
             NoteType.SESSION, "Сессия", NoteType.CREATION, "Творчество", NoteType.NOW, "Сейчас");
 
-    /** Меню: файл → подпись. Порядок = порядок в меню. */
-    private static final Map<String, String> MENU = linked(
-            "index.html", "Главная",
-            "hronologiya.html", "Хронология",
-            "liniya.html", "Линия времени",
-            "personazhi.html", "Персонажи",
-            "rody-i-rasy.html", "Роды и расы",
-            "mesta.html", "Места",
-            "epokhi.html", "Эпохи",
-            "sessii.html", "Сессии",
-            "tvorchestvo.html", "Творчество",
-            "apokrify.html", "Слухи и апокрифы",
-            "predlozhit.html", "Предложить запись");
+    /**
+     * Меню: пять пунктов, два из них — группы со списком. Внутри группы: файл → подпись.
+     * Одиночный пункт — группа из одного файла (тогда он рисуется простой ссылкой).
+     */
+    private static final List<Map.Entry<String, Map<String, String>>> MENU = List.of(
+            Map.entry("Главная", linked("index.html", "Главная")),
+            Map.entry("Летопись", linked(
+                    "hronologiya.html", "Хронология",
+                    "liniya.html", "Линия времени",
+                    "sessii.html", "Сессии",
+                    "apokrify.html", "Слухи и апокрифы")),
+            Map.entry("Мир", linked(
+                    "personazhi.html", "Персонажи",
+                    "rody-i-rasy.html", "Роды и расы",
+                    "mesta.html", "Места",
+                    "epokhi.html", "Эпохи")),
+            Map.entry("Творчество", linked("tvorchestvo.html", "Творчество")),
+            Map.entry("Предложить запись", linked("predlozhit.html", "Предложить запись")));
+
+    /** Страница заметки подсвечивает в меню свой раздел: personazhi/x.html → «Мир». */
+    private static final Map<String, String> FOLDER_TO_MENU = Map.of(
+            "sobytiya", "hronologiya.html", "personazhi", "personazhi.html", "rody", "rody-i-rasy.html",
+            "rasy", "rody-i-rasy.html", "mesta", "mesta.html", "epokhi", "epokhi.html",
+            "sessii", "sessii.html", "tvorchestvo", "tvorchestvo.html");
 
     private final Vault vault;
     private final Path out;
@@ -746,10 +757,20 @@ public final class SiteGenerator {
         pageCount++;
     }
 
-    private static List<NavItem> nav(String current, String root) {
-        return MENU.entrySet().stream()
-                .map(e -> new NavItem(e.getValue(), root + e.getKey(), e.getKey().equals(current)))
-                .toList();
+    private static List<Views.NavEntry> nav(String current, String root) {
+        String page = current.contains("/")
+                ? FOLDER_TO_MENU.getOrDefault(current.substring(0, current.indexOf('/')), "")
+                : current;
+        List<Views.NavEntry> result = new ArrayList<>();
+        for (var group : MENU) {
+            List<NavItem> items = group.getValue().entrySet().stream()
+                    .map(e -> new NavItem(e.getValue(), root + e.getKey(), e.getKey().equals(page)))
+                    .toList();
+            boolean active = items.stream().anyMatch(NavItem::active);
+            result.add(new Views.NavEntry(group.getKey(), items.size() == 1 ? items.getFirst().href() : null,
+                    active, items.size() == 1 ? List.of() : items));
+        }
+        return result;
     }
 
     private static TemplateEngine createTemplateEngine() {

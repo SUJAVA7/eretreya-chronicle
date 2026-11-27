@@ -57,3 +57,38 @@ function parseFilters(el) {
 function normalize(text) {
   return text.trim().toLowerCase().replaceAll('ё', 'е');
 }
+
+/*
+ * Меню в шапке.
+ * Группы («Летопись», «Мир») — элементы <details>: раскрываются сами, без нашего кода.
+ * Здесь только удобства: открыта одна группа за раз, закрыть щелчком мимо или клавишей Esc,
+ * а на телефоне меню прячется за кнопку «Меню».
+ */
+(function () {
+  const header = document.querySelector('.site-header');
+  if (!header) return;
+  const menus = [...header.querySelectorAll('details')];
+
+  menus.forEach((d) => d.addEventListener('toggle', () => {
+    if (d.open) menus.filter((other) => other !== d).forEach((other) => { other.open = false; });
+  }));
+  document.addEventListener('click', (e) => {
+    menus.forEach((d) => { if (d.open && !d.contains(e.target)) d.open = false; });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    menus.forEach((d) => {
+      if (d.open) {
+        d.open = false;
+        d.querySelector('summary').focus();
+      }
+    });
+  });
+
+  const toggle = header.querySelector('.nav-toggle');
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    const open = header.classList.toggle('nav-open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+})();

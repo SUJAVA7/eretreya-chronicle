@@ -20,6 +20,7 @@
                 s = m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn';
             }
             document.documentElement.setAttribute('data-season', s);
+            document.documentElement.classList.add('js'); // скрипты работают — можно сворачивать меню на телефоне
         })();
     </script>
     <link rel="stylesheet" th:href="${root} + 'assets/fonts.css'">
@@ -33,18 +34,39 @@
 
 <header class="site-header" th:fragment="header">
     <a class="site-title" th:href="${root} + 'index.html'">Вековая летопись Эретреи</a>
-    <nav class="site-nav" aria-label="Разделы летописи">
-        <a th:each="item : ${nav}" th:href="${item.href()}" th:text="${item.label()}"
-           th:attr="aria-current=${item.active()} ? 'page' : null">Раздел</a>
+    <div class="ornament" aria-hidden="true"><span></span>✦<span></span></div>
+
+    <!-- На телефоне меню прячется за этой кнопкой (её показывает chronicle.js; без скриптов меню просто открыто) -->
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" hidden>☰ Меню</button>
+
+    <nav class="site-nav" id="site-nav" aria-label="Разделы летописи">
+        <th:block th:each="e : ${nav}">
+            <!-- Простой пункт -->
+            <a th:if="${!e.group()}" th:href="${e.href()}" th:text="${e.label()}"
+               th:classappend="${e.label() == 'Предложить запись'} ? 'nav-cta'"
+               th:attr="aria-current=${e.active()} ? 'page' : null">Пункт</a>
+            <!-- Группа: <details> раскрывается и без JavaScript, и с клавиатуры -->
+            <details th:if="${e.group()}" class="nav-group" th:classappend="${e.active()} ? 'active'">
+                <summary th:text="${e.label()}">Группа</summary>
+                <ul>
+                    <li th:each="i : ${e.items()}"><a th:href="${i.href()}" th:text="${i.label()}"
+                        th:attr="aria-current=${i.active()} ? 'page' : null">Раздел</a></li>
+                </ul>
+            </details>
+        </th:block>
     </nav>
-    <!-- Без JavaScript переключатель не работает, поэтому скрыт; seasons.js его покажет -->
-    <div class="season-switch" role="group" aria-label="Оформление по сезону" hidden>
-        <button type="button" data-season="auto" title="По сегодняшней дате">Авто</button>
-        <button type="button" data-season="winter">Зима</button>
-        <button type="button" data-season="spring">Весна</button>
-        <button type="button" data-season="summer">Лето</button>
-        <button type="button" data-season="autumn">Осень</button>
-    </div>
+
+    <!-- Выбор оформления: один значок текущего сезона; без JavaScript скрыт (seasons.js его покажет) -->
+    <details class="season-picker" hidden>
+        <summary aria-label="Оформление по сезону" title="Оформление по сезону"><span class="season-icon" aria-hidden="true">❦</span></summary>
+        <div class="season-switch" role="group" aria-label="Оформление по сезону">
+            <button type="button" data-season="auto" title="По сегодняшней дате"><span aria-hidden="true">◐</span> Авто</button>
+            <button type="button" data-season="winter"><span aria-hidden="true">❄</span> Зима</button>
+            <button type="button" data-season="spring"><span aria-hidden="true">✿</span> Весна</button>
+            <button type="button" data-season="summer"><span aria-hidden="true">☀</span> Лето</button>
+            <button type="button" data-season="autumn"><span aria-hidden="true">❦</span> Осень</button>
+        </div>
+    </details>
 </header>
 
 <footer class="site-footer" th:fragment="footer">

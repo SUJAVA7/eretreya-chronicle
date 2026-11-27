@@ -28,6 +28,7 @@ spring:
             scope: read:user  # нам нужен только логин; ни почты, ни репозиториев мастера не просим
 
 server:
+  port: ${PORT:8080}           # Render сам назначает порт и передаёт его в PORT
   # На Render сервер стоит за прокси: настоящий адрес клиента и https — из заголовков X-Forwarded-*
   forward-headers-strategy: framework
   servlet:

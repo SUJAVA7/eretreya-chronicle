@@ -1,0 +1,9 @@
+# В образ сервера не нужно ничего, кроме исходников и файлов сборки
+.git
+.idea
+**/target
+site
+site-demo
+docs
+.github
+generator/src

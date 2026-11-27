@@ -1,0 +1,35 @@
+# Описание сервиса для Render («Blueprint»): Render → New → Blueprint → этот репозиторий.
+# Значения с sync: false Render спросит при создании — это секреты, в репозитории их нет.
+services:
+  - type: web
+    name: eretreya-letopis
+    runtime: docker
+    plan: free
+    region: frankfurt             # ближе всего к Испании
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/ping
+    autoDeploy: true              # пуш в main → новая версия сервера
+    buildFilter:                  # но только если поменялся сервер, а не сайт или заметки
+      paths:
+        - server/**
+        - core/**
+        - pom.xml
+        - render.yaml
+    envVars:
+      - key: SITE_ORIGIN
+        value: https://sujava7.github.io
+      - key: MASTERS
+        value: SUJAVA7            # логины GitHub мастеров через запятую
+      - key: DATABASE_URL         # из Neon: jdbc:postgresql://<host>/<база>?sslmode=require
+        sync: false
+      - key: DATABASE_USER
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: GITHUB_CLIENT_ID     # из GitHub OAuth App (вход мастеров)
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: VAULT_TOKEN          # fine-grained токен: только eretreya-vault, Contents: Read and write
+        sync: false

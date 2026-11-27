@@ -292,3 +292,12 @@ Obsidian (канон)  ──git push──►  GitHub Actions  ──Java-ге�
   на странице модерации — «Повторить».
 - Токен записи — переменная `VAULT_TOKEN` на Render: fine-grained, только eretreya-vault, Contents: Read and write.
   Коммит в хранилище запускает его notify.yml → сайт пересобирается сам.
+
+Выкладка сервера (2026-11-27):
+
+- **Render**: сервис `eretreya-letopis` (Blueprint из `render.yaml`, Docker, free, Frankfurt) —
+  https://eretreya-letopis.onrender.com. Пересобирается сам при пуше, если менялись `server/`, `core/`, `pom.xml`.
+- **Neon**: проект `eretreya`, AWS Europe Central 1, прямое подключение (без pooling — для Flyway).
+- **GitHub OAuth App** «Летопись Эретреи — модерация», callback `/login/oauth2/code/github`, scope `read:user`.
+- Секреты (`DATABASE_*`, `GITHUB_CLIENT_*`, `VAULT_TOKEN`) — только в Environment на Render.
+- Сайт знает адрес сервера из переменной репозитория `SERVER_URL`. Инструкция — docs/server-deploy.md.

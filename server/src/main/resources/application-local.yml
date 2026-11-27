@@ -1,0 +1,14 @@
+# Профиль для запуска на своём компьютере:
+#   ./mvnw -pl server spring-boot:run -Dspring-boot.run.profiles=local
+# Spring Boot сам поднимет PostgreSQL из server/compose.yaml (нужен запущенный Docker Desktop)
+# и сам подставит адрес, логин и пароль этой базы — в настройках их писать не нужно.
+spring:
+  docker:
+    compose:
+      enabled: true
+      file: compose.yaml
+      lifecycle-management: start-only   # база остаётся работать после остановки сервера — данные не пропадают
+
+eretreya:
+  site-origin: http://localhost:8099     # локальная копия сайта (python -m http.server 8099 --directory site)
+  min-fill-time: 1s

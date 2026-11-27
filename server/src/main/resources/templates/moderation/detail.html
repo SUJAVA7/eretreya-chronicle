@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Заявка №' + ${s.id()})}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <div th:replace="~{layout :: flash}"></div>
+    <p><a href="/moderatsiya">← все заявки</a></p>
+    <h1>
+        Заявка <span th:text="'№' + ${s.id()}">№1</span>
+        <span class="badge" th:classappend="${s.status().name().toLowerCase()}" th:text="${s.status().label()}">на проверке</span>
+    </h1>
+    <p class="meta">
+        Прислал <strong th:text="${s.playerName()}">игрок</strong>
+        <span th:text="${@dates.format(s.createdAt())}">дата</span>
+        <th:block th:if="${s.reviewedBy() != null}"> · решил <strong th:text="${s.reviewedBy()}">мастер</strong>
+            <span th:text="${@dates.format(s.reviewedAt())}">дата</span></th:block>
+    </p>
+    <p class="comment" th:if="${s.masterComment() != null}">
+        Комментарий мастера: <span th:text="${s.masterComment()}">…</span>
+    </p>
+
+    <div class="columns">
+        <!-- Слева — как прислал игрок. Этот текст не меняется никогда. -->
+        <section class="original">
+            <h2>Как прислал игрок</h2>
+            <dl>
+                <dt>Название</dt><dd th:text="${s.original().title()}">…</dd>
+                <dt>Персонаж</dt><dd th:text="${s.original().characterName()} ?: '—'">…</dd>
+                <dt>Эпоха и год</dt>
+                <dd><span th:text="${s.original().epoch()} ?: 'эпоха не указана'">…</span>,
+                    <span th:text="${s.original().year() != null} ? 'год ' + ${s.original().year()} : 'год не указан'">…</span></dd>
+                <dt>Что произошло</dt><dd class="text" th:text="${s.original().whatHappened()}">…</dd>
+                <dt>Как это видели современники</dt><dd class="text" th:text="${s.original().contemporaries()} ?: '—'">…</dd>
+            </dl>
+        </section>
+
+        <!-- Справа — итоговый текст: его можно поправить, пока заявка на проверке -->
+        <section class="edit">
+            <h2 th:text="${s.status().name() == 'PENDING'} ? 'Текст для летописи (можно править)' : 'Текст для летописи'">Текст</h2>
+            <form method="post" th:action="@{/moderatsiya/{id}(id=${s.id()})}">
+                <fieldset th:disabled="${s.status().name() != 'PENDING'}">
+                    <label>Название <input name="title" th:value="${current.title()}" maxlength="150" required></label>
+                    <label>Персонаж <input name="characterName" th:value="${current.characterName()}" maxlength="120"></label>
+                    <div class="row">
+                        <label>Эпоха <input name="epoch" th:value="${current.epoch()}" maxlength="120"></label>
+                        <label>Год <input name="year" type="number" min="0" th:value="${current.year()}"></label>
+                    </div>
+                    <label>Что произошло <textarea name="whatHappened" rows="8" maxlength="5000" required th:text="${current.whatHappened()}"></textarea></label>
+                    <label>Как это видели современники <textarea name="contemporaries" rows="5" maxlength="3000" th:text="${current.contemporaries()}"></textarea></label>
+                    <label>Комментарий мастера <span class="hint">(обязателен при отказе — его увидит игрок)</span>
+                        <textarea name="comment" rows="3"></textarea></label>
+                    <div class="actions">
+                        <button type="submit" name="action" value="save">Сохранить правки</button>
+                        <button type="submit" name="action" value="approve" class="approve">Одобрить</button>
+                        <button type="submit" name="action" value="reject" class="reject" formnovalidate>Отклонить</button>
+                    </div>
+                </fieldset>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>

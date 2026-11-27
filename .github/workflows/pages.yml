@@ -51,10 +51,15 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Сборка и тесты
-        run: ./mvnw -B package
+      # Только генератор (и core): сервер заявок собирается и тестируется своим workflow (server.yml)
+      - name: Сборка и тесты генератора
+        run: ./mvnw -B -pl generator -am package
 
       - name: Сборка сайта из хранилища
+        env:
+          # Адрес сервера заявок — переменная репозитория (Settings → Variables → Actions → SERVER_URL).
+          # Пока её нет, форма «Предложить запись» пишет, что приём заявок ещё не открыт.
+          ERETREYA_SERVER_URL: ${{ vars.SERVER_URL }}
         run: java -jar generator/target/generator.jar vault site
 
       - uses: actions/configure-pages@v6

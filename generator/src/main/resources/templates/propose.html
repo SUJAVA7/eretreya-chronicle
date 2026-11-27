@@ -6,11 +6,60 @@
 <main class="page">
     <h1>Предложить запись</h1>
     <p class="lead">
-        Скоро здесь появится форма: игроки смогут рассказать, что совершили их персонажи,
-        а мастер проверит запись и добавит её в летопись.
+        Расскажи, что совершил твой персонаж или что ты видел в игре. Мастер прочитает, при необходимости
+        поправит и решит, войдёт ли это в Вековую летопись. Мы храним только имя или ник, который ты укажешь.
     </p>
-    <p>Пока что расскажи о событии своему мастеру — он запишет.</p>
+
+    <p class="propose-off" th:if="${serverUrl == null}">
+        Приём заявок ещё не открыт. Пока расскажи о событии своему мастеру — он запишет.
+    </p>
+
+    <!-- data-api — адрес сервера заявок; форму отправляет assets/propose.js -->
+    <form class="propose" th:if="${serverUrl != null}" th:attr="data-api=${serverUrl}" novalidate>
+        <p class="propose-status" role="status" aria-live="polite">Летописец просыпается…</p>
+
+        <label>Как тебя зовут в игре <span class="req">*</span>
+            <input name="playerName" maxlength="60" required autocomplete="nickname">
+            <span class="field-error" data-for="playerName"></span>
+        </label>
+        <label>Персонаж
+            <input name="characterName" maxlength="120">
+        </label>
+        <label>Название события <span class="req">*</span>
+            <input name="title" maxlength="150" required placeholder="Например: Судьба серого цветка">
+            <span class="field-error" data-for="title"></span>
+        </label>
+        <div class="propose-row">
+            <label>Эпоха
+                <select name="epoch">
+                    <option value="">не знаю</option>
+                    <option th:each="e : ${epochs}" th:value="${e}" th:text="${e}">Эпоха</option>
+                </select>
+            </label>
+            <label>Год <span class="hint">если знаешь</span>
+                <input name="year" type="number" min="0" inputmode="numeric">
+                <span class="field-error" data-for="year"></span>
+            </label>
+        </div>
+        <label>Что произошло <span class="req">*</span>
+            <textarea name="whatHappened" rows="7" maxlength="5000" required></textarea>
+            <span class="field-error" data-for="whatHappened"></span>
+        </label>
+        <label>Как это видели современники <span class="hint">необязательно</span>
+            <textarea name="contemporaries" rows="4" maxlength="3000"
+                      placeholder="Что рассказывали в Целесте, что пели у костра…"></textarea>
+        </label>
+
+        <!-- Ловушка для ботов: человек это поле не видит и не заполняет -->
+        <div class="trap" aria-hidden="true">
+            <label>Сайт <input name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <button type="submit">Отправить летописцу</button>
+    </form>
+    <noscript><p>Для отправки заявки нужен JavaScript.</p></noscript>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
+<script th:if="${serverUrl != null}" th:src="${root} + 'assets/propose.js'" defer></script>
 </body>
 </html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- Общие куски страниц модерации -->
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title th:text="${title} + ' — модерация летописи'">Модерация</title>
+    <link rel="stylesheet" href="/moderatsiya.css">
+</head>
+<body>
+<header class="top" th:fragment="header">
+    <a class="brand" href="/moderatsiya">Летопись Эретреи · модерация</a>
+    <span class="who" th:if="${master != null}">
+        <span th:text="${master}">мастер</span>
+        <form method="post" th:action="@{/logout}" class="inline"><button type="submit" class="link">выйти</button></form>
+    </span>
+</header>
+<div th:fragment="flash">
+    <p class="flash ok" th:if="${message}" th:text="${message}" role="status">Готово</p>
+    <p class="flash err" th:if="${error}" th:text="${error}" role="alert">Ошибка</p>
+</div>
+</body>
+</html>

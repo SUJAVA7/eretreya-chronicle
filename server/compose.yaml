@@ -1,0 +1,16 @@
+# PostgreSQL только для разработки на своём компьютере. На Render используется база Neon.
+# Пароль ниже — для локальной учебной базы, которая не видна снаружи (только localhost).
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: eretreya
+      POSTGRES_USER: eretreya
+      POSTGRES_PASSWORD: local-dev-only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - eretreya-db:/var/lib/postgresql/data
+
+volumes:
+  eretreya-db:

@@ -1,0 +1,44 @@
+# Настройки сервера летописи.
+#
+# Все секреты и адреса — из переменных окружения (на Render они задаются в настройках сервиса).
+# Значения после двоеточия в ${…:…} — запасные для локального запуска, секретов среди них нет.
+
+spring:
+  application:
+    name: eretreya-server
+  threads:
+    virtual:
+      enabled: true          # виртуальные потоки Java 21+: дёшево держать много ждущих запросов
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/eretreya}
+    username: ${DATABASE_USER:eretreya}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5   # бесплатная база Neon не любит много соединений
+  docker:
+    compose:
+      enabled: false         # включается только в профиле local (application-local.yml)
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            client-id: ${GITHUB_CLIENT_ID:not-configured}
+            client-secret: ${GITHUB_CLIENT_SECRET:not-configured}
+            scope: read:user  # нам нужен только логин; ни почты, ни репозиториев мастера не просим
+
+server:
+  # На Render сервер стоит за прокси: настоящий адрес клиента и https — из заголовков X-Forwarded-*
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        same-site: lax
+        http-only: true
+
+eretreya:
+  site-origin: ${SITE_ORIGIN:https://sujava7.github.io}
+  masters: ${MASTERS:SUJAVA7}   # логины GitHub через запятую
+  rate-limit: 5                 # заявок с одного адреса…
+  rate-period: 1h               # …за такое время
+  min-fill-time: 4s             # быстрее форму заполняют только боты

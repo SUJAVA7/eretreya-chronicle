@@ -61,7 +61,7 @@ public final class SiteGenerator {
     /** Файл-метка в папке сайта: по нему понимаем, что папку можно очистить перед сборкой. */
     static final String MARKER = ".eretreya-site";
     private static final List<String> ASSETS = List.of(
-            "style.css", "fonts.css", "seasons.css", "chronicle.js", "seasons.js", "timeline.js");
+            "style.css", "fonts.css", "seasons.css", "chronicle.js", "seasons.js", "timeline.js", "propose.js");
 
     /**
      * Шрифты из WebJars (пакеты Fontsource): пакет → файлы без «-кириллица/латиница.woff2».
@@ -109,6 +109,8 @@ public final class SiteGenerator {
     private final Vault vault;
     private final Path out;
     private final boolean reportHiddenLinks;
+    /** Адрес сервера заявок (без «/» в конце) или {@code null}, если сервер ещё не подключён. */
+    private final String serverUrl;
     private final MarkdownRenderer markdown = new MarkdownRenderer();
     private final TemplateEngine templates = createTemplateEngine();
     /** Заметка → адрес страницы от корня сайта. IdentityHashMap: сравниваем сами объекты, а не их поля. */
@@ -120,9 +122,18 @@ public final class SiteGenerator {
      *                          журнал сборки публичный, а предупреждение выдаёт, что такая тайна существует
      */
     public SiteGenerator(Vault vault, Path out, boolean reportHiddenLinks) {
+        this(vault, out, reportHiddenLinks, null);
+    }
+
+    /**
+     * @param serverUrl адрес сервера заявок, например {@code https://eretreya.onrender.com};
+     *                  {@code null} — форма «Предложить запись» покажет, что приём заявок ещё не открыт
+     */
+    public SiteGenerator(Vault vault, Path out, boolean reportHiddenLinks, String serverUrl) {
         this.vault = vault;
         this.out = out;
         this.reportHiddenLinks = reportHiddenLinks;
+        this.serverUrl = serverUrl == null || serverUrl.isBlank() ? null : serverUrl.strip().replaceAll("/+$", "");
     }
 
     /** @return сколько HTML-страниц записано */
@@ -146,7 +157,7 @@ public final class SiteGenerator {
         renderSessions();
         renderCreations();
         renderApocrypha();
-        render("propose", "predlozhit.html", "Предложить запись", Map.of());
+        renderPropose();
         return pageCount;
     }
 
@@ -294,6 +305,19 @@ public final class SiteGenerator {
         Files.writeString(out.resolve("timeline.json"), json, StandardCharsets.UTF_8);
         // Данные встраиваем и в саму страницу: fetch("timeline.json") не работает, если открыть сайт с диска
         render("timeline", "liniya.html", "Линия времени", Map.of("timelineJson", json));
+    }
+
+    /** Форма для игроков. Эпохи — из хранилища, чтобы игрок выбирал из настоящих, а не выдумывал. */
+    private void renderPropose() throws IOException {
+        List<String> epochs = vault.all(Note.Epoch.class).stream()
+                .filter(Note::canon)
+                .sorted(Comparator.comparing(Note.Epoch::order, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(Note::name)
+                .toList();
+        Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("epochs", epochs);
+        vars.put("serverUrl", serverUrl); // Map.of не принимает null, поэтому HashMap
+        render("propose", "predlozhit.html", "Предложить запись", vars);
     }
 
     private void renderIndex() throws IOException {

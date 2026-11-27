@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Вход')}"></head>
+<body>
+<main class="narrow">
+    <h1>Модерация летописи</h1>
+    <p th:if="${param.vyshel}">Ты вышел. До встречи у костра.</p>
+    <p th:unless="${param.vyshel}">
+        Сюда пускают только мастеров Эретреи. Если ты мастер, а пустить не получилось, —
+        попроси, чтобы твой логин GitHub добавили в список мастеров.
+    </p>
+    <p><a href="/oauth2/authorization/github" class="button">Войти через GitHub</a></p>
+</main>
+</body>
+</html>

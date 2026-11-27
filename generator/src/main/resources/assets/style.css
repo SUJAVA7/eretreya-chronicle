@@ -850,3 +850,107 @@ h3 {
   fill: var(--tl-bg);
   fill-opacity: 0.92;
 }
+
+/* ---------- форма «Предложить запись» ---------- */
+
+.propose label {
+  display: block;
+  margin-bottom: 1rem;
+  color: var(--ink-soft);
+}
+
+.propose input,
+.propose select,
+.propose textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+
+.propose input:focus,
+.propose select:focus,
+.propose textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.propose-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+.propose .req {
+  color: var(--accent);
+}
+
+.propose .hint {
+  font-size: 0.85em;
+  font-style: italic;
+}
+
+.field-error {
+  display: block;
+  min-height: 1em;
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.propose button {
+  font: inherit;
+  padding: 0.5rem 1.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--paper);
+  cursor: pointer;
+}
+
+.propose button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.propose-status {
+  padding: 0.5rem 0.75rem;
+  background: var(--paper-deep);
+  border-left: 4px solid var(--rule);
+  font-style: italic;
+}
+
+.propose-status.ok {
+  border-left-color: var(--accent);
+  font-style: normal;
+}
+
+.propose-status.err {
+  border-left-color: var(--great);
+  font-style: normal;
+}
+
+.propose-off {
+  padding: 0.75rem 1rem;
+  background: var(--paper-deep);
+  border-left: 4px solid var(--accent-soft);
+}
+
+/* Ловушка для ботов: убрана за край экрана, но не display:none — некоторые боты такое поле пропускают */
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media (max-width: 40rem) {
+  .propose-row {
+    grid-template-columns: 1fr;
+  }
+}

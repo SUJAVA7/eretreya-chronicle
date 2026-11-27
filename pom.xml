@@ -4,7 +4,7 @@
   Здесь только общие настройки и версии библиотек; код живёт в модулях:
     core      — модель заметки, чтение хранилища Obsidian, проверка полей
     generator — сборка статического сайта из хранилища
-  (модуль server появится на этапе 7)
+    server    — приём заявок игроков и модерация (Spring Boot, PostgreSQL)
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -20,10 +20,13 @@
     <modules>
         <module>core</module>
         <module>generator</module>
+        <module>server</module>
     </modules>
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
+        <!-- Сохранять имена параметров методов: по ним Spring сопоставляет {id} в адресе с параметром метода -->
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 

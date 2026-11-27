@@ -30,7 +30,9 @@ public final class Main {
 
         try {
             Vault vault = VaultReader.read(vaultDir);
-            int pages = new SiteGenerator(vault, siteDir, !ci).generate();
+            // Адрес сервера заявок; в GitHub Actions берётся из переменной репозитория SERVER_URL
+            String serverUrl = System.getenv("ERETREYA_SERVER_URL");
+            int pages = new SiteGenerator(vault, siteDir, !ci, serverUrl).generate();
 
             for (BuildWarning w : vault.warnings()) {
                 System.out.println(w);

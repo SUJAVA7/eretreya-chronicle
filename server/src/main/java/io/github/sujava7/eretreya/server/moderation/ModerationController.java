@@ -1,0 +1,116 @@
+package io.github.sujava7.eretreya.server.moderation;
+
+import java.util.List;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import io.github.sujava7.eretreya.server.submission.Submission;
+import io.github.sujava7.eretreya.server.submission.Submission.Status;
+import io.github.sujava7.eretreya.server.submission.Submission.Story;
+import io.github.sujava7.eretreya.server.submission.SubmissionService;
+import io.github.sujava7.eretreya.server.submission.SubmissionService.Outcome;
+
+/**
+ * Страница модерации для мастеров. Доступ — только после входа через GitHub (см. SecurityConfig).
+ *
+ * <p>После каждого действия делаем редирект (шаблон Post/Redirect/Get): если мастер обновит
+ * страницу, браузер не отправит «Одобрить» второй раз.
+ */
+@Controller
+public class ModerationController {
+
+    /** Что приходит из формы на странице заявки. */
+    public record EditForm(String title, String characterName, String epoch, Integer year,
+                           String whatHappened, String contemporaries, String comment, String action) {
+
+        Story story() {
+            return new Story(title, characterName, epoch, year, whatHappened, contemporaries);
+        }
+    }
+
+    private final SubmissionService service;
+
+    public ModerationController(SubmissionService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/")
+    public String root() {
+        return "redirect:/moderatsiya";
+    }
+
+    @GetMapping("/moderatsiya")
+    public String list(@RequestParam(defaultValue = "PENDING") Status status, Model model,
+                       @AuthenticationPrincipal OAuth2User master) {
+        model.addAttribute("status", status);
+        model.addAttribute("statuses", List.of(Status.values()));
+        model.addAttribute("counts", service.counts());
+        model.addAttribute("submissions", service.list(status));
+        model.addAttribute("master", master.getName());
+        return "moderation/list";
+    }
+
+    @GetMapping("/moderatsiya/{id}")
+    public String show(@PathVariable long id, Model model, @AuthenticationPrincipal OAuth2User master,
+                       RedirectAttributes flash) {
+        var found = service.find(id);
+        if (found.isEmpty()) {
+            flash.addFlashAttribute("error", "Заявки №" + id + " нет.");
+            return "redirect:/moderatsiya";
+        }
+        Submission s = found.get();
+        model.addAttribute("s", s);
+        model.addAttribute("current", s.current());
+        model.addAttribute("master", master.getName());
+        return "moderation/detail";
+    }
+
+    @PostMapping("/moderatsiya/{id}")
+    public String act(@PathVariable long id, @ModelAttribute EditForm form, BindingResult binding,
+                      @AuthenticationPrincipal OAuth2User master, RedirectAttributes flash) {
+        if (binding.hasErrors()) {
+            // Единственное поле, где можно ошибиться в формате, — год (не число)
+            flash.addFlashAttribute("error", "Год должен быть числом.");
+            return "redirect:/moderatsiya/" + id;
+        }
+        String who = master.getName();
+        Outcome outcome = switch (form.action() == null ? "" : form.action()) {
+            case "approve" -> service.approve(id, form.story(), form.comment(), who);
+            case "reject" -> service.reject(id, form.comment(), who);
+            default -> service.saveEdits(id, form.story());
+        };
+        if (outcome == Outcome.DONE) {
+            flash.addFlashAttribute("message", switch (form.action() == null ? "" : form.action()) {
+                case "approve" -> "Заявка №" + id + " одобрена.";
+                case "reject" -> "Заявка №" + id + " отклонена.";
+                default -> "Правки сохранены.";
+            });
+            return "approve".equals(form.action()) || "reject".equals(form.action())
+                    ? "redirect:/moderatsiya" : "redirect:/moderatsiya/" + id;
+        }
+        flash.addFlashAttribute("error", switch (outcome) {
+            case NOT_FOUND -> "Заявки №" + id + " нет.";
+            case ALREADY_DECIDED -> "Эту заявку уже решил другой мастер.";
+            case COMMENT_REQUIRED -> "Чтобы отклонить, напиши игроку, почему.";
+            case REQUIRED_FIELD_CLEARED -> "Название и «Что произошло» не могут быть пустыми.";
+            case DONE -> throw new IllegalStateException();
+        });
+        return "redirect:/moderatsiya/" + id;
+    }
+
+    /** Сюда попадают после неудачного входа (логина нет в списке мастеров) и после выхода. */
+    @GetMapping("/vhod-zapreshchen")
+    public String denied() {
+        return "denied";
+    }
+}

@@ -7,3 +7,5 @@ site/
 *.iml
 .vscode/
 site-demo/
+# Локальный предпросмотр
+.claude/launch.json

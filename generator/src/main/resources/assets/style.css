@@ -68,7 +68,8 @@ a:focus-visible {
 .site-title {
   font-family: var(--font-title);
   font-size: clamp(1.6rem, 4vw, 2.3rem);
-  color: var(--ink);
+  color: var(--sky-ink, var(--ink)); /* --sky-* задаёт seasons.css вечером и ночью, когда шапка на тёмном небе */
+  text-shadow: var(--sky-shadow, none);
   text-decoration: none;
   letter-spacing: 0.04em;
 }
@@ -81,14 +82,14 @@ a:focus-visible {
   gap: 0.75rem;
   margin: 0.35rem auto 0.9rem;
   max-width: 22rem;
-  color: var(--accent);
+  color: var(--sky-accent, var(--accent));
   font-size: 0.8rem;
 }
 
 .ornament span {
   flex: 1;
   height: 1px;
-  background: linear-gradient(to var(--dir, right), transparent, var(--accent-soft));
+  background: linear-gradient(to var(--dir, right), transparent, var(--sky-accent, var(--accent-soft)));
 }
 
 .ornament span:last-child {
@@ -107,7 +108,8 @@ a:focus-visible {
 
 .site-nav a,
 .nav-group summary {
-  color: var(--ink-soft);
+  color: var(--sky-soft, var(--ink-soft));
+  text-shadow: var(--sky-shadow, none);
   text-decoration: none;
   padding: 0.2rem 0;
   border-bottom: 2px solid transparent;
@@ -116,14 +118,14 @@ a:focus-visible {
 
 .site-nav a:hover,
 .nav-group summary:hover {
-  color: var(--accent);
+  color: var(--sky-ink, var(--accent));
 }
 
 /* Текущий раздел — тонкая черта снизу */
 .site-nav > a[aria-current="page"],
 .nav-group.active summary {
-  color: var(--ink);
-  border-bottom-color: var(--accent);
+  color: var(--sky-ink, var(--ink));
+  border-bottom-color: var(--sky-accent, var(--accent));
 }
 
 /* Группа со списком */
@@ -142,7 +144,7 @@ a:focus-visible {
 .nav-group summary::after {
   content: " ▾"; /* …и ставим свой, поаккуратнее */
   font-size: 0.75em;
-  color: var(--accent);
+  color: var(--sky-accent, var(--accent));
 }
 
 .nav-group ul {
@@ -167,6 +169,8 @@ a:focus-visible {
   padding: 0.4rem 1.1rem;
   border: none;
   font-family: var(--font-body);
+  color: var(--ink-soft); /* список на пергаменте — всегда тёмные чернила, даже ночью */
+  text-shadow: none;
 }
 
 .nav-group li a:hover {
@@ -210,14 +214,51 @@ a:focus-visible {
   cursor: pointer;
 }
 
+/*
+ * Телефон: шапка — одна компактная строка.
+ *   [☰]   Вековая летопись Эретреи   [❦]
+ * Кнопка меню слева, значок сезона справа (оба круглые, одного размера), название по центру.
+ */
 @media (max-width: 40rem) {
   .site-header {
-    /* поля по бокам — чтобы название не залезало под значок сезона в углу */
-    padding: 1.1rem 3.2rem 0.8rem;
+    padding: 0.7rem 3.4rem 0.6rem;
+  }
+
+  .site-title {
+    display: block;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+  }
+
+  .ornament {
+    display: none;
   }
 
   .js .nav-toggle:not([hidden]) {
-    display: inline-block;
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 1.15rem;
+  }
+
+  .nav-toggle .nav-toggle-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%); /* надпись «Меню» — только для экранных читалок */
+  }
+
+  .site-header.nav-open .nav-toggle {
+    background: var(--accent);
+    color: var(--paper);
   }
 
   /* Меню свёрнуто, пока не нажали «Меню» (только если работает JavaScript) */
@@ -465,7 +506,7 @@ h3 {
   text-align: center;
   padding: 0 1rem 2rem;
   font-size: 0.85rem;
-  color: var(--ink-soft);
+  color: var(--sky-soft, var(--ink-soft));
 }
 
 /* ---------- телефон ---------- */
@@ -481,12 +522,38 @@ h3 {
     border-radius: 0;
   }
 
+  /* Карточка заметки: подпись и значение в одной строке, подписи помельче — вдвое короче столбец */
   .facts {
-    grid-template-columns: 1fr;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 0.8rem;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.92rem;
   }
 
-  .facts dd {
-    margin-bottom: 0.4rem;
+  .facts dt {
+    font-size: 0.85rem;
+  }
+
+  /* Фильтры: ровная сетка в две колонки, поиск — во всю ширину */
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 0.6rem;
+  }
+
+  .filters .filter:has(input[type="search"]) {
+    grid-column: 1 / -1;
+  }
+
+  .filters select,
+  .filters input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .filters-count {
+    grid-column: 1 / -1;
+    margin-left: 0;
   }
 }
 

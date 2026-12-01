@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title == 'Вековая летопись Эретреи'} ? ${title} : ${title} + ' — Вековая летопись Эретреи'">Летопись</title>
     <!-- Сезон ставим до отрисовки, чтобы страница не «мигнула» чужой темой.
-         Выбор посетителя из localStorage, иначе — по реальной дате. Подробнее — assets/seasons.js -->
+         Выбор посетителя из localStorage, иначе — по реальной дате. Подробнее — assets/seasons.js. Время суток — так же. -->
     <script>
         (function () {
             var s = null;
@@ -20,6 +20,11 @@
                 s = m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn';
             }
             document.documentElement.setAttribute('data-season', s);
+            // Время суток по часам посетителя: день 7–18, вечер 18–22, ночь 22–7. ?vremya=den|vecher|noch — для показа
+            var t = null;
+            try { t = { den: 'day', vecher: 'evening', noch: 'night' }[new URLSearchParams(location.search).get('vremya')]; } catch (e) {}
+            if (!t) { var hr = new Date().getHours(); t = hr >= 7 && hr < 18 ? 'day' : hr >= 18 && hr < 22 ? 'evening' : 'night'; }
+            document.documentElement.setAttribute('data-time', t);
             document.documentElement.classList.add('js'); // скрипты работают — можно сворачивать меню на телефоне
         })();
     </script>
@@ -37,7 +42,7 @@
     <div class="ornament" aria-hidden="true"><span></span>✦<span></span></div>
 
     <!-- На телефоне меню прячется за этой кнопкой (её показывает chronicle.js; без скриптов меню просто открыто) -->
-    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" hidden>☰ Меню</button>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" hidden><span aria-hidden="true">☰</span><span class="nav-toggle-text">Меню</span></button>
 
     <nav class="site-nav" id="site-nav" aria-label="Разделы летописи">
         <th:block th:each="e : ${nav}">

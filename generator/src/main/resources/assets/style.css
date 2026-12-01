@@ -215,13 +215,21 @@ a:focus-visible {
 }
 
 /*
- * Телефон: шапка — одна компактная строка.
- *   [☰]   Вековая летопись Эретреи   [❦]
- * Кнопка меню слева, значок сезона справа (оба круглые, одного размера), название по центру.
+ * Телефон: шапка — одна строка «[☰]  Вековая летопись Эретреи», а меню — панель,
+ * которая выезжает слева по кнопке ☰. В панели: разделы (группы сразу раскрыты),
+ * «Предложить запись» и выбор оформления по сезону. Значок сезона в углу шапки на телефоне не нужен.
  */
+
+/* Части панели, которых нет на компьютере */
+.drawer-head,
+.drawer-seasons,
+.nav-backdrop {
+  display: none;
+}
+
 @media (max-width: 40rem) {
   .site-header {
-    padding: 0.7rem 3.4rem 0.6rem;
+    padding: 0.75rem 3.4rem 0.65rem;
   }
 
   .site-title {
@@ -231,21 +239,23 @@ a:focus-visible {
     letter-spacing: 0.02em;
   }
 
-  .ornament {
+  .ornament,
+  .js .season-picker {
     display: none;
   }
 
+  /* Круглая кнопка ☰ слева */
   .js .nav-toggle:not([hidden]) {
     position: absolute;
     top: 0.6rem;
     left: 0.6rem;
     display: grid;
     place-items: center;
-    width: 2.4rem;
-    height: 2.4rem;
+    width: 2.5rem;
+    height: 2.5rem;
     padding: 0;
     border-radius: 50%;
-    font-size: 1.15rem;
+    font-size: 1.2rem;
   }
 
   .nav-toggle .nav-toggle-text {
@@ -256,35 +266,211 @@ a:focus-visible {
     clip-path: inset(50%); /* надпись «Меню» — только для экранных читалок */
   }
 
-  .site-header.nav-open .nav-toggle {
-    background: var(--accent);
-    color: var(--paper);
-  }
+  /* ---------- сама панель ---------- */
 
-  /* Меню свёрнуто, пока не нажали «Меню» (только если работает JavaScript) */
   .js .site-nav {
-    display: none;
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(82vw, 20rem);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 0 1.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain; /* прокрутка панели не прокручивает страницу под ней */
+    text-align: left;
+    background: var(--paper);
+    border-right: 1px solid var(--rule);
+    box-shadow: 6px 0 30px rgb(0 0 0 / 0.25);
+    transform: translateX(-105%);
+    visibility: hidden; /* закрытая панель недоступна и для Tab, и для экранных читалок */
+    transition: transform 0.28s ease, visibility 0s linear 0.28s;
   }
 
   .js .site-header.nav-open .site-nav {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.28s ease;
+  }
+
+  /* Затемнение страницы за панелью; щелчок по нему закрывает меню */
+  .js .nav-backdrop:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgb(20 12 6 / 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+
+  .js .site-header.nav-open .nav-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Верх панели: название и × */
+  .js .drawer-head {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.9rem 0.9rem 0.8rem 1.25rem;
+    margin-bottom: 0.4rem;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper-deep);
   }
 
-  .site-nav {
-    flex-direction: column;
-    gap: 0.2rem;
+  .drawer-title {
+    font-family: var(--font-title);
+    font-size: 1.1rem;
+    color: var(--ink);
+  }
+
+  .drawer-close {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink-soft);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* Пункты: крупные, удобно попадать пальцем (не меньше 44 px по высоте) */
+  .js .site-nav a,
+  .js .nav-group summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border: none;
+    color: var(--ink-soft);
+    text-shadow: none;
+    font-size: 1.1rem;
+  }
+
+  .js .site-nav > a[aria-current="page"],
+  .js .nav-group li a[aria-current="page"] {
+    color: var(--accent);
+    background: var(--paper-deep);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  .js .site-nav > a[aria-current="page"]::before,
+  .js .nav-group li a[aria-current="page"]::before {
+    content: none;
+  }
+
+  /* Группа в панели — подзаголовок с уже раскрытым списком (раскрывает chronicle.js) */
+  .js .nav-group summary {
+    min-height: 2.25rem;
     margin-top: 0.6rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    pointer-events: none;
   }
 
-  /* На телефоне группы раскрываются прямо в столбце, без всплывающего окна */
-  .nav-group ul {
+  .js .nav-group summary::after {
+    content: none;
+  }
+
+  .js .nav-group.active summary {
+    border: none;
+    color: var(--accent);
+  }
+
+  .js .nav-group ul {
     position: static;
     transform: none;
-    box-shadow: none;
-    border: none;
-    background: transparent;
-    text-align: center;
+    min-width: 0;
     padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    text-align: left;
+  }
+
+  .js .nav-group li a {
+    padding-left: 2rem;
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+  }
+
+  /* «Предложить запись» — во всю ширину панели */
+  .js .site-nav a.nav-cta {
+    justify-content: center;
+    margin: 1rem 1.25rem 0;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--accent);
+    font-family: var(--font-title);
+  }
+
+  /* Низ панели: оформление по сезону */
+  .js .drawer-seasons:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.35rem;
+    margin: auto 1rem 0; /* auto сверху прижимает блок к низу панели */
+    padding-top: 1.5rem;
+  }
+
+  .drawer-label {
+    grid-column: 1 / -1;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-family: var(--font-title);
+  }
+
+  .drawer-seasons button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.5rem 0.1rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .drawer-seasons button span {
+    font-size: 1.15rem;
+    color: var(--accent);
+  }
+
+  .drawer-seasons button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--paper);
+  }
+
+  .drawer-seasons button[aria-pressed="true"] span {
+    color: var(--paper);
+  }
+}
+
+@media (max-width: 40rem) and (prefers-reduced-motion: reduce) {
+  .js .site-nav,
+  .js .nav-backdrop {
+    transition: none;
   }
 }
 

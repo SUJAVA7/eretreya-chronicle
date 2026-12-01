@@ -41,10 +41,17 @@
     <a class="site-title" th:href="${root} + 'index.html'">Вековая летопись Эретреи</a>
     <div class="ornament" aria-hidden="true"><span></span>✦<span></span></div>
 
-    <!-- На телефоне меню прячется за этой кнопкой (её показывает chronicle.js; без скриптов меню просто открыто) -->
+    <!-- На телефоне меню — панель, выезжающая слева по этой кнопке (её показывает chronicle.js;
+         без скриптов меню просто стоит списком под названием) -->
     <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" hidden><span aria-hidden="true">☰</span><span class="nav-toggle-text">Меню</span></button>
+    <div class="nav-backdrop" hidden></div>
 
     <nav class="site-nav" id="site-nav" aria-label="Разделы летописи">
+        <!-- Верх панели — только на телефоне -->
+        <div class="drawer-head">
+            <span class="drawer-title">Летопись Эретреи</span>
+            <button type="button" class="drawer-close" aria-label="Закрыть меню">×</button>
+        </div>
         <th:block th:each="e : ${nav}">
             <!-- Простой пункт -->
             <a th:if="${!e.group()}" th:href="${e.href()}" th:text="${e.label()}"
@@ -59,6 +66,15 @@
                 </ul>
             </details>
         </th:block>
+        <!-- Низ панели — выбор оформления, только на телефоне (на компьютере — значок в углу шапки) -->
+        <div class="drawer-seasons" role="group" aria-label="Оформление по сезону" hidden>
+            <span class="drawer-label">Оформление</span>
+            <button type="button" data-season="auto"><span aria-hidden="true">◐</span>Авто</button>
+            <button type="button" data-season="winter"><span aria-hidden="true">❄</span>Зима</button>
+            <button type="button" data-season="spring"><span aria-hidden="true">✿</span>Весна</button>
+            <button type="button" data-season="summer"><span aria-hidden="true">☀</span>Лето</button>
+            <button type="button" data-season="autumn"><span aria-hidden="true">❦</span>Осень</button>
+        </div>
     </nav>
 
     <!-- Выбор оформления: один значок текущего сезона; без JavaScript скрыт (seasons.js его покажет) -->

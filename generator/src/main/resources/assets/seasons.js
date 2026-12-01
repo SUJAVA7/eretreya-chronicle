@@ -61,25 +61,28 @@
       picker.querySelector('.season-icon').textContent = ICONS[season];
       picker.querySelector('summary').setAttribute('aria-label',
         `Оформление: ${NAMES[season]}${choice === 'auto' ? ' (по дате)' : ''}. Сменить`);
-      picker.querySelectorAll('button[data-season]').forEach((b) => {
-        b.setAttribute('aria-pressed', String(b.dataset.season === choice));
-      });
     }
+    // Кнопки сезонов есть в двух местах: значок в углу (компьютер) и низ панели меню (телефон)
+    document.querySelectorAll('button[data-season]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.season === choice));
+    });
     decorate(season);
   }
 
   // ---------- выбор оформления ----------
-  if (picker) {
-    picker.hidden = false; // без JavaScript выбор бесполезен, поэтому он скрыт в разметке
-    picker.addEventListener('click', (e) => {
-      const button = e.target.closest('button[data-season]');
-      if (!button) return;
-      choice = button.dataset.season;
-      save(choice === 'auto' ? null : choice);
-      apply();
-      picker.open = false;
-    });
-  }
+  // Без JavaScript выбор бесполезен, поэтому в разметке он скрыт
+  if (picker) picker.hidden = false;
+  const drawerSeasons = document.querySelector('.drawer-seasons');
+  if (drawerSeasons) drawerSeasons.hidden = false;
+
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest('button[data-season]');
+    if (!button) return;
+    choice = button.dataset.season;
+    save(choice === 'auto' ? null : choice);
+    apply();
+    if (picker) picker.open = false;
+  });
 
   // ---------- время суток ----------
   // Начальное время уже поставил скрипт в <head>. Раз в 5 минут сверяемся с часами:

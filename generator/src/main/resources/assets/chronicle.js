@@ -60,35 +60,77 @@ function normalize(text) {
 
 /*
  * Меню в шапке.
- * Группы («Летопись», «Мир») — элементы <details>: раскрываются сами, без нашего кода.
- * Здесь только удобства: открыта одна группа за раз, закрыть щелчком мимо или клавишей Esc,
- * а на телефоне меню прячется за кнопку «Меню».
+ *
+ * Компьютер: группы («Летопись», «Мир») — элементы <details>, раскрываются сами, без нашего кода.
+ * Здесь только удобства: открыта одна группа за раз, закрыть щелчком мимо или клавишей Esc.
+ *
+ * Телефон: меню — панель, выезжающая слева по кнопке ☰ (вид — в style.css). Открываем и закрываем
+ * классом nav-open на шапке; пока панель открыта, страница под ней не прокручивается, а фокус
+ * (для работы с клавиатуры и экранных читалок) живёт внутри панели.
  */
 (function () {
   const header = document.querySelector('.site-header');
   if (!header) return;
-  const menus = [...header.querySelectorAll('details')];
+  const phone = window.matchMedia('(max-width: 40rem)');
+  const groups = [...header.querySelectorAll('.nav-group')];
+  const picker = header.querySelector('.season-picker');
+  const toggle = header.querySelector('.nav-toggle');
+  const backdrop = header.querySelector('.nav-backdrop');
+  const nav = header.querySelector('.site-nav');
+  const closeButton = header.querySelector('.drawer-close');
 
-  menus.forEach((d) => d.addEventListener('toggle', () => {
-    if (d.open) menus.filter((other) => other !== d).forEach((other) => { other.open = false; });
+  // ----- компьютер: выпадающие группы -----
+  const dropdowns = [...groups, picker].filter(Boolean);
+  dropdowns.forEach((d) => d.addEventListener('toggle', () => {
+    if (d.open && !phone.matches) dropdowns.filter((o) => o !== d).forEach((o) => { o.open = false; });
   }));
   document.addEventListener('click', (e) => {
-    menus.forEach((d) => { if (d.open && !d.contains(e.target)) d.open = false; });
+    if (phone.matches) return;
+    dropdowns.forEach((d) => { if (d.open && !d.contains(e.target)) d.open = false; });
   });
+
+  // ----- телефон: выезжающая панель -----
+  function openDrawer() {
+    header.classList.add('nav-open');
+    toggle.setAttribute('aria-expanded', 'true');
+    groups.forEach((g) => { g.open = true; }); // в панели группы — сразу раскрытые списки
+    document.body.style.overflow = 'hidden';  // страница под панелью не прокручивается
+    closeButton.focus();
+  }
+
+  function closeDrawer() {
+    if (!header.classList.contains('nav-open')) return;
+    header.classList.remove('nav-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+    toggle.focus();
+  }
+
+  toggle.hidden = false;
+  backdrop.hidden = false;
+  toggle.addEventListener('click', openDrawer);
+  closeButton.addEventListener('click', closeDrawer);
+  backdrop.addEventListener('click', closeDrawer);
+  // Выбрали раздел — панель закрывается (страница всё равно сменится, но так не мигает)
+  nav.addEventListener('click', (e) => { if (e.target.closest('a') && phone.matches) closeDrawer(); });
+
+  // Повернули телефон или растянули окно до «компьютерной» ширины — панель закрываем, группы сворачиваем
+  phone.addEventListener('change', () => {
+    closeDrawer();
+    groups.forEach((g) => { g.open = false; });
+  });
+
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    menus.forEach((d) => {
+    if (header.classList.contains('nav-open')) {
+      closeDrawer();
+      return;
+    }
+    dropdowns.forEach((d) => {
       if (d.open) {
         d.open = false;
         d.querySelector('summary').focus();
       }
     });
-  });
-
-  const toggle = header.querySelector('.nav-toggle');
-  toggle.hidden = false;
-  toggle.addEventListener('click', () => {
-    const open = header.classList.toggle('nav-open');
-    toggle.setAttribute('aria-expanded', String(open));
   });
 })();

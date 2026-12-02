@@ -6,8 +6,8 @@
 <main class="page page-wide">
     <h1>Линия времени</h1>
     <p class="lead">
-        Тяни линию мышью или пальцем, колесо или щипок меняют масштаб. Наведи на отметку — увидишь название,
-        нажми — откроется карточка события. <a th:href="${root} + 'hronologiya.html'">Та же история лентой →</a>
+        Тяни линию вбок мышью или пальцем, колесо, щипок или кнопки «−» и «+» меняют масштаб.
+        Нажми на отметку — откроется карточка события. <a th:href="${root} + 'hronologiya.html'">Та же история лентой →</a>
     </p>
 
     <div class="timeline" id="timeline">
@@ -22,7 +22,6 @@
         <fieldset class="tl-clans" hidden>
             <legend>Дорожки родов</legend>
             <div class="tl-clans-list"></div>
-            <p class="tl-clans-hint" hidden>На узком экране помещается не больше трёх родов сразу — сними галочку с другого.</p>
             <div class="tl-clans-actions">
                 <button type="button" data-clans="all">Показать все</button>
                 <button type="button" data-clans="none">Скрыть все</button>

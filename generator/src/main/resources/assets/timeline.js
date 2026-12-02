@@ -21,6 +21,9 @@
  *
  * Состояние (центр, масштаб, включённые роды) хранится в адресе страницы:
  * #god=120&m=3.5&rody=rod-zari,rod-kamnya — такой ссылкой можно поделиться, и линия откроется там же.
+ *
+ * На телефоне линия та же, горизонтальная: открывается крупнее (последние лет сорок), палец вбок
+ * двигает её, щипок меняет масштаб, а карточка события встаёт под линией во всю ширину.
  */
 (function () {
   const dataEl = document.getElementById('timeline-data');
@@ -144,7 +147,6 @@
   const gRelations = el('g', { class: 'tl-relations' }, svg);
   const gLanes = el('g', { class: 'tl-lanes' }, svg);
   const gEvents = el('g', { class: 'tl-events' }, svg);
-  const gOverlay = el('g', { class: 'tl-overlay' }, svg); // поверх всего: «прилипшие» названия эпох на телефоне
 
   // Ширина текста нужна, чтобы подписи не налезали друг на друга. Меряем через canvas — быстро.
   // canvas не знает про letter-spacing, поэтому разрядку прибавляем сами.
@@ -159,11 +161,6 @@
 
   // ---------- рисование ----------
   function render() {
-    gOverlay.replaceChildren();
-    if (vertical) {
-      renderVertical();
-      return;
-    }
     renderEpochs();
     renderAxis();
     renderLine();
@@ -522,328 +519,6 @@
 
   const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-  // =====================================================================
-  // Вертикальный режим (узкий экран, телефон)
-  // =====================================================================
-  //
-  // Время идёт сверху вниз, страница листается обычной прокруткой — жесты одним пальцем мы не
-  // перехватываем, это родная прокрутка телефона. Масштаб: щипок двумя пальцами или кнопки «−»/«+».
-  // Нить — у левого края, слева годы, справа выноски с подписями. Роды — до трёх тонких колонок
-  // у правого края, связи — горизонтальные чёрточки между колонками.
-  //
-  // Код намеренно отдельный от горизонтального: раскладка подписей здесь другая (одна колонка
-  // подписей, сдвиг вниз вместо ярусов), а общие кусочки (карточки, звёздочка, зигзаг) переиспользуются.
-
-  const VERTICAL_BELOW = 600;      // уже этого — вертикальный режим
-  const V_TOP = 30;
-  const V_LINE_X = 52;             // где идёт нить
-  const V_LABEL_X = V_LINE_X + 34; // где начинаются подписи
-  const V_COL_W = 22;              // расстояние между колонками родов
-  const V_MAX_CLANS = 3;
-  const V_LABEL_GAP = 40;          // высота одной подписи (год + название) с зазором
-  const V_MAX_PUSH = 120;          // насколько далеко подпись может «съехать» вниз от своей точки
-
-  let vertical = false;
-  let vk = 1;                      // масштаб в вертикальном режиме
-  let vBase = 4;                   // пикселей на год при vk = 1
-  const vMaxK = () => Math.max(1, MAX_PX_PER_YEAR / vBase);
-  const vy = (year) => V_TOP + (year - domain[0]) * vBase * vk;
-  const vyear = (py) => domain[0] + (py - V_TOP) / (vBase * vk);
-  const vClans = () => visibleClans().slice(0, V_MAX_CLANS);
-
-  /** Какой год сейчас посередине экрана телефона (в координатах рисунка). */
-  function vCenterYear() {
-    const r = svg.getBoundingClientRect();
-    return vyear(window.innerHeight / 2 - r.top);
-  }
-
-  /** Прокрутить страницу так, чтобы год {@code year} оказался на высоте {@code clientY} экрана. */
-  function vScrollTo(year, clientY = window.innerHeight / 2) {
-    const svgTop = svg.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: svgTop + vy(year) - clientY, behavior: 'instant' });
-  }
-
-  function vZoom(factor, clientY = window.innerHeight / 2) {
-    const r = svg.getBoundingClientRect();
-    const anchor = vyear(clientY - r.top); // год под пальцами (или в центре) должен остаться на месте
-    vk = Math.min(vMaxK(), Math.max(1, vk * factor));
-    renderVertical();
-    vScrollTo(anchor, clientY);
-    saveToUrlSoon();
-  }
-
-  function renderVertical() {
-    height = Math.ceil(vy(domain[1]) + 30);
-    svg.setAttribute('width', width);
-    svg.setAttribute('height', height);
-    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    const lanes = vClans();
-    const colX = (i) => width - 14 - (lanes.length - 1 - i) * V_COL_W;
-    const labelRight = lanes.length ? colX(0) - 14 : width - 10;
-
-    renderEpochsV();
-    renderAxisV();
-    renderLineV();
-    renderNowV(labelRight);
-    renderEventsV(labelRight);
-    renderLanesV(lanes, colX);
-    renderRelationsV(lanes, colX);
-    const [y0, y1] = [vyear(-svg.getBoundingClientRect().top), vyear(window.innerHeight - svg.getBoundingClientRect().top)]
-      .map((v) => Math.round(Math.max(minYear, Math.min(maxYear, v))));
-    rangeLabel.textContent = `Годы ${y0}–${y1}`;
-  }
-
-  /** Эпохи: подложка во всю ширину; название «прилипает» к верху экрана, пока листаешь эпоху. */
-  function renderEpochsV() {
-    gEpochs.replaceChildren();
-    gOverlay.replaceChildren();
-    const visibleTop = Math.max(0, -svg.getBoundingClientRect().top);
-    data.epochs.forEach((e, i) => {
-      const y0 = vy(e.start);
-      const y1 = vy(e.end == null ? domain[1] : e.end + 1);
-      el('rect', { class: `tl-epoch tl-epoch-${i % 2}`, x: 0, y: y0, width, height: Math.max(0, y1 - y0) }, gEpochs);
-      if (i > 0) el('line', { class: 'tl-epoch-edge', x1: 8, x2: width - 8, y1: y0, y2: y0 }, gEpochs);
-      if (y1 - y0 < 24) return;
-      // Строка названия эпохи. Пока листаешь эпоху, название «прилипает» к верху экрана
-      // и получает тёмную подложку, чтобы читаться поверх подписей событий.
-      const ly = Math.min(Math.max(y0 + 18, visibleTop + 18), y1 - 8);
-      const sticky = ly > y0 + 18;
-      const label = e.name.toUpperCase();
-      if (sticky) {
-        const w = textWidth(label, `11px ${FONT_CAPS()}`, 2.5);
-        el('rect', { class: 'tl-epoch-plate', x: V_LABEL_X - 8, y: ly - 13, width: w + 16, height: 19 }, gOverlay);
-      }
-      const text = el('text', { class: 'tl-epoch-label', x: V_LABEL_X, y: ly }, sticky ? gOverlay : gEpochs);
-      text.textContent = label;
-    });
-  }
-
-  function renderAxisV() {
-    gAxis.replaceChildren();
-    const ppy = vBase * vk;
-    let step = 1e6;
-    outer: for (let mult = 1; mult <= 1e6; mult *= 10) {
-      for (const base of [1, 2, 5]) {
-        if (base * mult * ppy >= 48) { step = base * mult; break outer; }
-      }
-    }
-    for (let year = Math.ceil(minYear / step) * step; year <= maxYear; year += step) {
-      const py = vy(year);
-      const label = el('text', { class: 'tl-tick', x: V_LINE_X - 14, y: py + 3, 'text-anchor': 'end' }, gAxis);
-      label.textContent = year;
-      el('line', { class: 'tl-tickmark', x1: V_LINE_X - 3, x2: V_LINE_X + 3, y1: py, y2: py }, gAxis);
-    }
-  }
-
-  function renderLineV() {
-    gLine.replaceChildren();
-    const nowY = vy(data.now + 0.5);
-    el('line', { class: 'tl-line', x1: V_LINE_X, x2: V_LINE_X, y1: vy(domain[0]), y2: nowY }, gLine);
-    el('line', {
-      class: 'tl-line-future', x1: V_LINE_X, x2: V_LINE_X, y1: nowY, y2: vy(domain[1]) - 4,
-      'marker-end': 'url(#tl-arrow)',
-    }, gLine);
-  }
-
-  function renderNowV(labelRight) {
-    gNow.replaceChildren();
-    const py = vy(data.now + 0.5);
-    el('line', { class: 'tl-now-ray', x1: 14, x2: labelRight, y1: py, y2: py }, gNow);
-    el('path', { class: 'tl-now-sparkle', d: sparkle(10, py, 4) }, gNow);
-    el('path', { class: 'tl-now-sparkle', d: sparkle(labelRight + 4, py, 4) }, gNow);
-    el('circle', { class: 'tl-now-halo', cx: V_LINE_X, cy: py, r: 40 }, gNow);
-    el('circle', { class: 'tl-now-ring', cx: V_LINE_X, cy: py, r: 9 }, gNow);
-    el('circle', { class: 'tl-now-dot', cx: V_LINE_X, cy: py, r: 4.5 }, gNow);
-    const label = el('text', { class: 'tl-now-label', x: labelRight, y: py - 10, 'text-anchor': 'end' }, gNow);
-    label.textContent = 'СЕЙЧАС';
-    const sub = el('text', { class: 'tl-now-sub', x: labelRight, y: py + 18, 'text-anchor': 'end' }, gNow);
-    sub.textContent = `год ${data.now}`;
-  }
-
-  /** Обрезать текст многоточием, чтобы он поместился в {@code maxW} пикселей. */
-  function fit(text, font, maxW, spacing = 0) {
-    if (textWidth(text, font, spacing) <= maxW) return text;
-    let s = text;
-    while (s.length > 1 && textWidth(s + '…', font, spacing) > maxW) s = s.slice(0, -1);
-    return s + '…';
-  }
-
-  /**
-   * Подписи событий — одной колонкой справа от нити. Идём сверху вниз; если подпись налезает
-   * на предыдущую, сдвигаем её вниз, а выноска делает скос 45° и спускается к ней.
-   * Съехала бы слишком далеко — оставляем только точку (название — по нажатию).
-   */
-  function renderEventsV(labelRight) {
-    gEvents.replaceChildren();
-    const yearFont = `13px ${FONT_CAPS()}`;
-    const nameFont = `12px ${FONT_MONO()}`;
-    const greatFont = `12px ${FONT_CAPS()}`;
-    const maxW = labelRight - V_LABEL_X;
-    let nextFree = -Infinity;
-    const epochRows = data.epochs.map((e) => vy(e.start)); // под каждой границей эпохи — строка её названия
-    for (const ev of [...data.events].sort((a, b) => a.pos - b.pos)) {
-      const ny = vy(ev.pos);
-      for (const ey of epochRows) {
-        if (ey <= ny + 4) nextFree = Math.max(nextFree, ey + 40);
-      }
-      const ny1 = ev.yearEnd != null ? vy(ev.yearEnd + 1) : ny;
-      const great = ev.importance === 'великое';
-      const g = el('g', { class: `tl-event tl-${importanceClass(ev.importance)}` }, gEvents);
-
-      if (ny1 > ny) {
-        el('line', { class: 'tl-span', x1: V_LINE_X, x2: V_LINE_X, y1: ny, y2: ny1 }, g);
-        el('line', { class: 'tl-span-end', x1: V_LINE_X - 4, x2: V_LINE_X + 4, y1: ny1, y2: ny1 }, g);
-      }
-
-      const labelY = Math.max(ny, nextFree);
-      if (labelY - ny <= V_MAX_PUSH) {
-        nextFree = labelY + V_LABEL_GAP;
-        const d = Math.min(labelY - ny, 12); // скос 45°: сколько вниз, столько и вправо
-        el('path', {
-          class: 'tl-leader',
-          d: `M${V_LINE_X + 6},${ny}H${V_LINE_X + 12}L${V_LINE_X + 12 + d},${ny + d}V${labelY}H${V_LABEL_X - 8}`,
-        }, g);
-        el('circle', { class: 'tl-leader-dot', cx: V_LABEL_X - 8, cy: labelY, r: 2.5 }, g);
-        const year = el('text', { class: 'tl-year', x: V_LABEL_X, y: labelY + 4 }, g);
-        year.textContent = ev.yearEnd != null ? `${ev.year}–${ev.yearEnd}` : `${ev.year}`;
-        const name = el('text', { class: great ? 'tl-name tl-name-great' : 'tl-name', x: V_LABEL_X, y: labelY + 20 }, g);
-        name.textContent = great ? fit(ev.name.toUpperCase(), greatFont, maxW, 1.5) : fit(ev.name, nameFont, maxW);
-      }
-
-      if (great) el('circle', { class: 'tl-node-ring', cx: V_LINE_X, cy: ny, r: 8 }, g);
-      el('circle', { class: 'tl-node', cx: V_LINE_X, cy: ny, r: NODE_R[ev.importance] || 3 }, g);
-      el('circle', { class: 'tl-hit', cx: V_LINE_X, cy: ny, r: 14 }, g);
-      interactive(g, `${ev.name} · ${ev.when}`, () => eventCard(ev));
-    }
-  }
-
-  /** Колонки родов: линия от основания вниз до угасания или «сейчас»; ветвь — скос 45° от родителя. */
-  function renderLanesV(lanes, colX) {
-    gLanes.replaceChildren();
-    const xOf = new Map(lanes.map((c, i) => [c.id, colX(i)]));
-    for (const c of lanes) {
-      const cx = xOf.get(c.id);
-      const y0 = vy(c.founded);
-      const y1 = vy((c.extinct ?? data.now) + 0.5);
-      const g = el('g', { class: 'tl-lane' }, gLanes);
-      g.style.setProperty('--clan', clanColor(c));
-      if (c.parent && xOf.has(c.parent)) {
-        const px = xOf.get(c.parent);
-        el('path', { class: 'tl-branch', d: `M${px},${y0 - Math.abs(cx - px)}L${cx},${y0}` }, g);
-      }
-      el('line', { class: 'tl-lane-line', x1: cx, x2: cx, y1: y0, y2: y1 }, g);
-      el('circle', { class: 'tl-lane-start', cx, cy: y0, r: 3 }, g);
-      if (c.extinct != null) el('line', { class: 'tl-lane-end', x1: cx - 6, x2: cx + 6, y1, y2: y1 }, g);
-      // Название рода — вдоль колонки, сверху вниз
-      const name = el('text', { class: 'tl-lane-label', x: cx + 6, y: y0 + 8, transform: `rotate(90 ${cx + 6} ${y0 + 8})` }, g);
-      name.textContent = c.name.toUpperCase();
-      interactive(name, c.name, () => clanCard(c));
-
-      for (const person of c.people.filter((p) => p.year != null)) {
-        const pg = el('g', { class: 'tl-person' }, g);
-        const py = vy(person.year + 0.5);
-        el('circle', { class: 'tl-person-ring', cx, cy: py, r: 4 }, pg);
-        el('circle', { class: 'tl-hit', cx, cy: py, r: 12 }, pg);
-        interactive(pg, `${person.name} · появился в ${person.year} году`, () => ({
-          title: person.name, when: `${c.name} · появился в ${person.year} году`,
-          summary: person.summary, url: person.url, linkText: 'Открыть страницу персонажа →',
-        }));
-      }
-      for (const ev of data.events) {
-        if (!ev.clans.includes(c.id)) continue;
-        const eg = el('g', { class: `tl-lane-event tl-${importanceClass(ev.importance)}` }, g);
-        const ey = vy(ev.pos);
-        el('circle', { class: 'tl-lane-dot', cx, cy: ey, r: ev.importance === 'малое' ? 2 : 3 }, eg);
-        el('circle', { class: 'tl-hit', cx, cy: ey, r: 10 }, eg);
-        interactive(eg, `${ev.name} · ${ev.when}`, () => eventCard(ev));
-      }
-    }
-  }
-
-  /** Горизонтальный зигзаг от x1 до x2 — конфликт в вертикальном режиме. */
-  function zigzagH(py, x1, x2) {
-    let d = `M${x1},${py}`;
-    for (let x = x1 + 5, i = 0; x < x2; x += 5, i++) d += `L${x},${py + (i % 2 ? -3 : 3)}`;
-    return `${d}L${x2},${py}`;
-  }
-
-  function renderRelationsV(lanes, colX) {
-    gRelations.replaceChildren();
-    if (lanes.length < 2) return;
-    const xOf = new Map(lanes.map((c, i) => [c.id, colX(i)]));
-    for (const rel of data.relations) {
-      if (!xOf.has(rel.a) || !xOf.has(rel.b)) continue;
-      const [left, right] = [Math.min(xOf.get(rel.a), xOf.get(rel.b)) + 4, Math.max(xOf.get(rel.a), xOf.get(rel.b)) - 4];
-      const kind = KIND_CLASS[rel.kind] || 'ally';
-      const a = clanById.get(rel.a);
-      const b = clanById.get(rel.b);
-      const years = `${rel.from}–${rel.to ?? 'сейчас'}`;
-      const points = [[rel.from, 'start']];
-      if (rel.to != null) points.push([rel.to, 'end']);
-      for (const [year, which] of points) {
-        const py = vy(year + 0.5);
-        const g = el('g', { class: `tl-rel tl-rel-${kind} tl-rel-${which}` }, gRelations);
-        if (kind === 'marriage') {
-          el('line', { x1: left, x2: right, y1: py - 2, y2: py - 2 }, g);
-          el('line', { x1: left, x2: right, y1: py + 2, y2: py + 2 }, g);
-        } else if (kind === 'conflict') {
-          el('path', { d: zigzagH(py, left, right) }, g);
-        } else {
-          el('line', { x1: left, x2: right, y1: py, y2: py }, g);
-        }
-        el('rect', { class: 'tl-hit', x: left, y: py - 8, width: right - left, height: 16 }, g);
-        const title = `${capitalize(rel.kind)}: ${a.name} и ${b.name}`;
-        interactive(g, `${title}, ${years}`, () => ({
-          title, when: which === 'end' ? `${years} · здесь связь закончилась` : years,
-          summary: rel.event ? `Событие: ${rel.event}` : '',
-          url: rel.eventUrl, linkText: 'Открыть событие →',
-        }));
-      }
-    }
-  }
-
-  // Щипок двумя пальцами. Одним пальцем страница листается как обычно (touch-action: pan-y в CSS).
-  const pointers = new Map();
-  let pinchDist = null;
-  svg.addEventListener('pointerdown', (e) => {
-    if (vertical && e.pointerType === 'touch') pointers.set(e.pointerId, e);
-  });
-  svg.addEventListener('pointermove', (e) => {
-    if (!vertical || !pointers.has(e.pointerId)) return;
-    pointers.set(e.pointerId, e);
-    if (pointers.size !== 2) return;
-    const [p1, p2] = [...pointers.values()];
-    const dist = Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY);
-    if (pinchDist) vZoom(dist / pinchDist, (p1.clientY + p2.clientY) / 2);
-    pinchDist = dist;
-  });
-  const endPointer = (e) => {
-    pointers.delete(e.pointerId);
-    if (pointers.size < 2) pinchDist = null;
-  };
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => svg.addEventListener(type, endPointer));
-
-  // При прокрутке страницы: названия эпох «прилипают» к верху, диапазон лет и адрес обновляются
-  let scrollFrame = 0;
-  window.addEventListener('scroll', () => {
-    if (!vertical || scrollFrame) return;
-    scrollFrame = requestAnimationFrame(() => {
-      scrollFrame = 0;
-      renderEpochsV();
-      const r = svg.getBoundingClientRect();
-      const [y0, y1] = [vyear(-r.top), vyear(window.innerHeight - r.top)]
-        .map((v) => Math.round(Math.max(minYear, Math.min(maxYear, v))));
-      rangeLabel.textContent = `Годы ${y0}–${y1}`;
-      saveToUrlSoon();
-    });
-  }, { passive: true });
-
-  let saveTimer = 0;
-  function saveToUrlSoon() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveToUrl, 300);
-  }
-
   // ---------- переключатели родов ----------
   function buildClanToggles() {
     if (!clans.length) return;
@@ -865,14 +540,6 @@
     }
     clansBox.addEventListener('change', (e) => {
       if (e.target.type !== 'checkbox') return;
-      const hint = clansBox.querySelector('.tl-clans-hint');
-      hint.hidden = true;
-      if (vertical && e.target.checked && enabled.size >= V_MAX_CLANS) {
-        // На узком экране больше трёх колонок не поместится
-        e.target.checked = false;
-        hint.hidden = false;
-        return;
-      }
       if (e.target.checked) enabled.add(e.target.value);
       else enabled.delete(e.target.value);
       lanesChanged();
@@ -887,12 +554,16 @@
   }
 
   function lanesChanged() {
-    legend.hidden = (vertical ? vClans() : visibleClans()).length < 2;
+    legend.hidden = visibleClans().length < 2;
     resize();
     saveToUrl();
   }
 
   // ---------- подсказка и карточка ----------
+  // На телефоне карточка не всплывает рядом с отметкой (на узком экране она закрыла бы полэкрана),
+  // а встаёт под линией во всю ширину — это делает style.css. Здесь только не двигаем её.
+  const phone = window.matchMedia('(max-width: 40rem)');
+
   function placeNear(box, g) {
     const r = g.getBoundingClientRect();
     const v = viewport.getBoundingClientRect();
@@ -909,9 +580,10 @@
     g.setAttribute('tabindex', 0);
     g.setAttribute('role', 'button');
     g.setAttribute('aria-label', tip);
-    g.addEventListener('pointerenter', () => showTooltip(tip, g));
+    // Подсказка — только для мыши: пальцем «навести» нельзя, касание сразу открывает карточку
+    g.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') showTooltip(tip, g); });
     g.addEventListener('pointerleave', hideTooltip);
-    g.addEventListener('focus', () => showTooltip(tip, g));
+    g.addEventListener('focus', () => { if (!phone.matches) showTooltip(tip, g); });
     g.addEventListener('blur', hideTooltip);
     g.addEventListener('click', () => openCard(cardOf(), g));
     g.addEventListener('keydown', (e) => {
@@ -949,16 +621,24 @@
       link.textContent = info.linkText || 'Открыть запись →';
     }
     card.hidden = false;
-    placeNear(card, g);
     cardOpener = g;
-    card.querySelector('.tl-card-close').focus();
+    if (phone.matches) {
+      card.style.left = '';
+      card.style.top = '';
+      card.querySelector('.tl-card-close').focus({ preventScroll: true });
+      // Карточка под линией могла оказаться ниже края экрана — подкручиваем страницу ровно настолько
+      card.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
+    } else {
+      placeNear(card, g);
+      card.querySelector('.tl-card-close').focus();
+    }
   }
 
   function closeCard() {
     if (card.hidden) return;
     card.hidden = true;
     // Возвращаем фокус туда, откуда открыли — важно для работы с клавиатуры
-    if (cardOpener && cardOpener.isConnected) cardOpener.focus();
+    if (cardOpener && cardOpener.isConnected) cardOpener.focus({ preventScroll: true });
   }
   card.querySelector('.tl-card-close').addEventListener('click', closeCard);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCard(); });
@@ -967,32 +647,75 @@
   });
 
   // ---------- масштаб и прокрутка ----------
+  let saveTimer = 0;
+  function saveToUrlSoon() {
+    // Адрес обновляем не на каждое движение, а когда линия «успокоилась»: Safari не любит
+    // больше сотни history.replaceState за полминуты и начинает выдавать ошибки
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveToUrl, 300);
+  }
+
   const zoom = d3.zoom()
     .scaleExtent([1, 1])
     .clickDistance(4) // сдвинул мышь меньше чем на 4px — это щелчок, а не перетаскивание
+    // Пальцы обрабатываем сами (см. ниже), d3-zoom достаются мышь, колесо и тачпад
+    .filter((e) => !e.type.startsWith('touch') && (!e.ctrlKey || e.type === 'wheel') && !e.button)
     .on('zoom', (e) => {
+      if (e.transform.k === t.k && e.transform.x === t.x) return; // ничего не сдвинулось
       t = e.transform;
       closeCard();
       hideTooltip();
       render();
     })
-    .on('end', saveToUrl);
+    .on('end', saveToUrlSoon);
   const selection = d3.select(svg);
 
+  /*
+   * Касания (телефон, планшет).
+   *
+   * Почему не d3-zoom: он на касании запрещает странице прокручиваться, и если палец попал на линию,
+   * страницу уже не пролистать. Поэтому так: в CSS у экрана touch-action: pan-y — вертикальный жест
+   * браузер забирает себе (обычная прокрутка) и присылает нам pointercancel, а горизонтальный
+   * остаётся нам. Одним пальцем вбок — двигаем линию, двумя — щипок, масштаб вокруг точки между пальцами.
+   */
+  const touches = new Map(); // id пальца → {x, y}
+  let pinchDist = null;
+  let dragFrom = null;       // где палец коснулся; линию двигаем, только когда он ушёл дальше 6px
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragFrom = touches.size === 1 ? e.clientX : null;
+    pinchDist = null;
+  });
+  svg.addEventListener('pointermove', (e) => {
+    const prev = touches.get(e.pointerId);
+    if (!prev) return;
+    const now = { x: e.clientX, y: e.clientY };
+    if (touches.size === 1) {
+      // Мелкая дрожь пальца при нажатии — не перетаскивание, иначе не сработает нажатие на отметку
+      if (dragFrom != null && Math.abs(now.x - dragFrom) < 6) return;
+      dragFrom = null;
+      selection.call(zoom.translateBy, (now.x - prev.x) / t.k, 0);
+    } else if (touches.size === 2) {
+      const [a, b] = [...touches].map(([id, p]) => (id === e.pointerId ? now : p));
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = (a.x + b.x) / 2 - svg.getBoundingClientRect().left;
+      if (pinchDist) selection.call(zoom.scaleBy, dist / pinchDist, [mid, 0]);
+      pinchDist = dist;
+    }
+    touches.set(e.pointerId, now);
+  });
+  const releaseTouch = (e) => {
+    touches.delete(e.pointerId);
+    pinchDist = null;
+    dragFrom = null;
+  };
+  ['pointerup', 'pointercancel'].forEach((type) => svg.addEventListener(type, releaseTouch));
+
   function resize() {
-    const wasVertical = vertical;
-    const center = !width ? null : wasVertical ? vCenterYear() : syear(width / 2);
+    const center = width ? syear(width / 2) : null;
     const k = t.k;
     width = viewport.clientWidth;
-    vertical = width < VERTICAL_BELOW;
-    root.classList.toggle('tl-vertical', vertical);
-    if (vertical) {
-      selection.on('.zoom', null); // d3-zoom выключаем: на телефоне листает сама страница
-      vBase = Math.max(2, (window.innerHeight * 1.5) / (domain[1] - domain[0]));
-      renderVertical();
-      if (center != null) vScrollTo(center);
-      return;
-    }
     const lanes = visibleClans().length;
     height = lanes ? lanesTop() + lanes * LANE_H + PAD_BOTTOM : EVENTS_BOTTOM + PAD_BOTTOM;
     svg.setAttribute('width', width);
@@ -1014,24 +737,25 @@
     (animate && !reducedMotion ? selection.transition().duration(450) : selection).call(zoom.transform, target);
   }
 
+  /**
+   * Сколько лет показывать «с порога» и по кнопке «Сейчас»: около 9 px на год. На компьютере это обычно
+   * вся история, а на телефоне — лет сорок: вся история на узком экране превращается в кашу.
+   */
+  const visibleYears = () => Math.max(40, width / 9);
+  const kForYears = (years) => Math.max(1, (domain[1] - domain[0]) / years);
+
+  /** Показать последние годы: «сейчас» — на 70% ширины, справа остаётся немного будущего. */
+  function showNow(k, animate) {
+    const years = (domain[1] - domain[0]) / k;
+    jumpTo(data.now + 0.5 - years * 0.2, k, animate);
+  }
+
   function zoomBy(factor) {
-    if (vertical) {
-      vZoom(factor);
-      return;
-    }
     (reducedMotion ? selection : selection.transition().duration(250)).call(zoom.scaleBy, factor, [width / 2, 0]);
   }
 
   // Колесо мыши по умолчанию в d3-zoom масштабирует. Горизонтальную прокрутку тачпада превращаем в сдвиг.
   selection.on('wheel.pan', (e) => {
-    if (vertical) {
-      // Узкое окно на компьютере: Ctrl + колесо (и щипок на тачпаде) — масштаб, просто колесо — прокрутка
-      if (e.ctrlKey) {
-        e.preventDefault();
-        vZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientY);
-      }
-      return;
-    }
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
       e.preventDefault();
       selection.call(zoom.translateBy, -e.deltaX / t.k, 0);
@@ -1042,24 +766,12 @@
     const action = e.target.closest('button')?.dataset.action;
     if (action === 'zoom-in') zoomBy(1.6);
     if (action === 'zoom-out') zoomBy(1 / 1.6);
-    if (vertical) {
-      if (action === 'all') { vk = 1; renderVertical(); vScrollTo(domain[0], 0); }
-      if (action === 'now') vScrollTo(data.now);
-      return;
-    }
     if (action === 'all') jumpTo((domain[0] + domain[1]) / 2, 1, true);
-    if (action === 'now') jumpTo(data.now, Math.max(1, span / 40), true);
+    if (action === 'now') showNow(Math.max(kForYears(visibleYears()), span / 40), true);
   });
 
   viewport.addEventListener('keydown', (e) => {
     if (e.target !== viewport) return;
-    if (vertical) {
-      if (e.key === '+' || e.key === '=') zoomBy(1.6);
-      else if (e.key === '-') zoomBy(1 / 1.6);
-      else return; // стрелки вверх-вниз — обычная прокрутка страницы
-      e.preventDefault();
-      return;
-    }
     const stepPx = width / 8;
     if (e.key === 'ArrowLeft') selection.call(zoom.translateBy, stepPx / t.k, 0);
     else if (e.key === 'ArrowRight') selection.call(zoom.translateBy, -stepPx / t.k, 0);
@@ -1072,8 +784,7 @@
   // ---------- состояние в адресе ----------
   function saveToUrl() {
     // Собираем адрес руками: URLSearchParams превратил бы запятые в «%2C», а ссылкой делятся люди
-    const center = vertical ? vCenterYear() : syear(width / 2);
-    let hash = `#god=${center.toFixed(1)}&m=${(vertical ? vk : t.k).toFixed(2)}`;
+    let hash = `#god=${syear(width / 2).toFixed(1)}&m=${t.k.toFixed(2)}`;
     if (enabled.size) hash += `&rody=${[...enabled].join(',')}`;
     history.replaceState(null, '', hash);
   }
@@ -1089,18 +800,16 @@
   }
 
   // ---------- запуск ----------
-  // При перезагрузке браузер сам прокручивает страницу туда, где она была, — и перебивает год из адреса
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const fromUrl = readFromUrl(); // заодно включает роды из адреса
   buildClanToggles();
   resize();
-  legend.hidden = (vertical ? vClans() : visibleClans()).length < 2;
-  if (fromUrl && vertical) {
-    vk = Math.min(vMaxK(), Math.max(1, fromUrl.k));
-    renderVertical();
-    vScrollTo(fromUrl.year);
-  } else if (fromUrl) {
+  legend.hidden = visibleClans().length < 2;
+  if (fromUrl) {
     jumpTo(fromUrl.year, fromUrl.k, false);
+  } else {
+    // Без адреса: на компьютере — вся история; на телефоне — последние годы, «сейчас» ближе к правому краю
+    const k = kForYears(visibleYears());
+    if (phone.matches && k > 1) showNow(k, false);
   }
   new ResizeObserver(() => { if (viewport.clientWidth !== width) resize(); }).observe(viewport);
 })();

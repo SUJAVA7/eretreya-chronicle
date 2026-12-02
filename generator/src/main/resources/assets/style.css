@@ -321,7 +321,7 @@ a:focus-visible {
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.9rem 0.9rem 0.8rem 1.25rem;
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.75rem;
     border-bottom: 1px solid var(--rule);
     background: var(--paper-deep);
   }
@@ -418,13 +418,14 @@ a:focus-visible {
     font-family: var(--font-title);
   }
 
-  /* Низ панели: оформление по сезону */
+  /* Оформление по сезону — сразу под заголовком панели, видно без прокрутки */
   .js .drawer-seasons:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 0.35rem;
-    margin: auto 1rem 0; /* auto сверху прижимает блок к низу панели */
-    padding-top: 1.5rem;
+    margin: 0 1rem 0.5rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--rule);
   }
 
   .drawer-label {
@@ -883,7 +884,8 @@ h3 {
   overflow: hidden;
   background: var(--tl-bg);
   border-radius: 2px;
-  touch-action: none; /* жесты пальцем обрабатывает d3-zoom, а не прокрутка страницы */
+  /* Вверх-вниз пальцем — обычная прокрутка страницы, вбок и щипок ловит timeline.js */
+  touch-action: pan-y;
 }
 
 .tl-viewport:focus-visible {
@@ -1229,22 +1231,7 @@ h3 {
   cursor: pointer;
 }
 
-/* --- вертикальный режим (телефон) --- */
-
-.tl-clans-hint {
-  margin: 0.4rem 0 0;
-  font-size: 0.85rem;
-  color: var(--accent);
-}
-
-/* Одним пальцем страница листается как обычно, щипок двумя пальцами ловит timeline.js */
-.tl-vertical .tl-viewport {
-  touch-action: pan-y;
-}
-
-.tl-vertical .tl-svg {
-  cursor: default;
-}
+/* --- телефон --- */
 
 @media (max-width: 40rem) {
   .page-wide {
@@ -1253,13 +1240,72 @@ h3 {
   }
 
   .tl-toolbar button {
-    padding: 0.35rem 0.8rem; /* пальцем попадать легче */
+    min-height: 2.5rem; /* пальцем попадать легче */
+    padding: 0.35rem 0.8rem;
   }
-}
 
-.tl-epoch-plate {
-  fill: var(--tl-bg);
-  fill-opacity: 0.92;
+  .tl-toolbar button[data-action^="zoom"] {
+    min-width: 2.75rem;
+    font-size: 1.1rem;
+  }
+
+  /* Годы на экране — своей строкой под кнопками */
+  .tl-range {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  /* fieldset по умолчанию не уже своего содержимого — и длинный ряд родов растягивал бы страницу */
+  .tl-clans {
+    min-width: 0;
+  }
+
+  /* Роды — «чипсы» в строку, которые листаются вбок, а не столбец галочек */
+  .tl-clans-list {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding-bottom: 0.3rem;
+    scrollbar-width: thin;
+  }
+
+  .tl-clan-toggle {
+    flex: none;
+    margin-left: 0 !important; /* отступ ветвей нужен только в столбце */
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--paper);
+  }
+
+  .tl-clan-toggle:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--paper-deep);
+  }
+
+  /* Карточка события — не всплывает над линией, а стоит под ней во всю ширину экрана */
+  .tl-card {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    width: auto;
+    border-width: 1px 0 0;
+    padding: 0.9rem 2.5rem 1rem 1rem;
+  }
+
+  .tl-card-close {
+    top: 0.5rem;
+    right: 0.6rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.4rem;
+  }
+
+  .tl-card-link {
+    display: inline-block;
+    padding: 0.35rem 0;
+    font-size: 13px;
+  }
 }
 
 /* ---------- форма «Предложить запись» ---------- */

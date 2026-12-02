@@ -5,11 +5,19 @@
 <main class="narrow">
     <h1>Модерация летописи</h1>
     <p th:if="${param.vyshel}">Ты вышел. До встречи у костра.</p>
-    <p th:unless="${param.vyshel}">
-        Сюда пускают только мастеров Эретреи. Если ты мастер, а пустить не получилось, —
-        попроси, чтобы твой логин GitHub добавили в список мастеров.
-    </p>
-    <p><a href="/oauth2/authorization/github" class="button">Войти через GitHub</a></p>
+    <th:block th:unless="${param.vyshel}">
+        <!-- Вошёл через GitHub, но логина нет в списке мастеров -->
+        <p th:if="${login != null}">
+            Ты вошёл как <strong th:text="${login}">логин</strong>, но модерация открыта только мастерам Эретреи.
+            Если ты мастер — попроси, чтобы твой логин GitHub добавили в список мастеров.
+        </p>
+        <p th:if="${login == null}">
+            Сюда пускают только мастеров Эретреи. Если ты мастер, а пустить не получилось, —
+            попроси, чтобы твой логин GitHub добавили в список мастеров.
+        </p>
+    </th:block>
+    <p th:if="${login == null}"><a href="/oauth2/authorization/github" class="button">Войти через GitHub</a></p>
+    <p th:if="${siteUrl != null}"><a th:href="${siteUrl}">← Вернуться в летопись</a></p>
 </main>
 </body>
 </html>

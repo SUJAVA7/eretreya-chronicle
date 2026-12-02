@@ -33,3 +33,7 @@ services:
         sync: false
       - key: VAULT_TOKEN          # fine-grained токен: только eretreya-vault, Contents: Read and write
         sync: false
+      - key: TOKEN_SECRET         # ключ подписи пропусков игроков; Render сам придумает случайный (256 бит)
+        generateValue: true
+      - key: SITE_URL             # ссылка «вернуться в летопись» со страниц сервера
+        value: https://sujava7.github.io/eretreya-chronicle/

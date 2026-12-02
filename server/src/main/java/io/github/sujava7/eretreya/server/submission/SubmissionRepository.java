@@ -25,7 +25,7 @@ import io.github.sujava7.eretreya.server.submission.Submission.Story;
 public class SubmissionRepository {
 
     private static final String COLUMNS = """
-            id, status, player_name,
+            id, status, player_name, author_login,
             title, character_name, epoch, world_year, what_happened, contemporaries,
             edited_title, edited_character_name, edited_epoch, edited_world_year,
             edited_what_happened, edited_contemporaries,
@@ -39,14 +39,18 @@ public class SubmissionRepository {
         this.jdbc = jdbc;
     }
 
-    /** Новая заявка; возвращает её номер. */
-    public long insert(String playerName, Story story) {
+    /** Новая заявка от вошедшего игрока; возвращает её номер. */
+    public long insert(Author author, String playerName, Story story) {
         return jdbc.sql("""
                         INSERT INTO submission
-                            (player_name, title, character_name, epoch, world_year, what_happened, contemporaries)
-                        VALUES (:player, :title, :character, :epoch, :year, :what, :contemporaries)
+                            (author_github_id, author_login, player_name,
+                             title, character_name, epoch, world_year, what_happened, contemporaries)
+                        VALUES (:authorId, :authorLogin, :player,
+                                :title, :character, :epoch, :year, :what, :contemporaries)
                         RETURNING id
                         """)
+                .param("authorId", author.githubId())
+                .param("authorLogin", author.login())
                 .param("player", playerName)
                 .param("title", story.title())
                 .param("character", story.characterName())
@@ -70,6 +74,15 @@ public class SubmissionRepository {
         String order = status == Status.PENDING ? "created_at ASC" : "reviewed_at DESC";
         return jdbc.sql("SELECT " + COLUMNS + " FROM submission WHERE status = :status ORDER BY " + order + " LIMIT :limit")
                 .param("status", status.name())
+                .param("limit", limit)
+                .query(SubmissionRepository::map)
+                .list();
+    }
+
+    /** Заявки одного автора, новые сверху — для страницы «Мои заявки». */
+    public List<Submission> listByAuthor(long githubId, int limit) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM submission WHERE author_github_id = :author ORDER BY created_at DESC LIMIT :limit")
+                .param("author", githubId)
                 .param("limit", limit)
                 .query(SubmissionRepository::map)
                 .list();
@@ -150,6 +163,7 @@ public class SubmissionRepository {
                 rs.getLong("id"),
                 Status.valueOf(rs.getString("status")),
                 rs.getString("player_name"),
+                rs.getString("author_login"),
                 new Story(rs.getString("title"), rs.getString("character_name"), rs.getString("epoch"),
                         rs.getObject("world_year", Integer.class), rs.getString("what_happened"),
                         rs.getString("contemporaries")),

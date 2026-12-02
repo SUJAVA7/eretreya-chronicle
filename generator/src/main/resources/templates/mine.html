@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="page">
+    <h1>Мои заявки</h1>
+    <p class="lead">
+        Всё, что ты предлагал в летопись, и что с этим решил мастер.
+        <a th:href="${root} + 'predlozhit.html'">Предложить новую запись →</a>
+    </p>
+
+    <p class="propose-off" th:if="${serverUrl == null}">
+        Приём заявок ещё не открыт. Пока расскажи о событии своему мастеру — он запишет.
+    </p>
+
+    <div class="login-needed" th:if="${serverUrl != null}" hidden>
+        <p>Чтобы увидеть свои заявки, войди через GitHub — тем же аккаунтом, с которого их отправлял.</p>
+        <p><a class="button login-button" href="#">Войти через GitHub</a></p>
+    </div>
+
+    <!-- Список заполняет assets/mine.js -->
+    <section class="mine" th:if="${serverUrl != null}" hidden>
+        <p class="propose-status" role="status" aria-live="polite">Летописец просыпается…</p>
+        <ol class="mine-list"></ol>
+    </section>
+    <noscript><p>Для этой страницы нужен JavaScript.</p></noscript>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script th:if="${serverUrl != null}" th:src="${root} + 'assets/mine.js'" defer></script>
+</body>
+</html>

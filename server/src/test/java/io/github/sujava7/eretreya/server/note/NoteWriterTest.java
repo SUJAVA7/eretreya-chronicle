@@ -13,7 +13,7 @@ import io.github.sujava7.eretreya.server.submission.Submission.Story;
 class NoteWriterTest {
 
     private static Submission approved(Story original, Story edits) {
-        return new Submission(12, Status.APPROVED, "Лиса", original, edits, "важное", null, "SUJAVA7",
+        return new Submission(12, Status.APPROVED, "Лиса", "lisa", original, edits, "важное", null, "SUJAVA7",
                 Instant.now(), Instant.now(), Submission.Note.NONE);
     }
 
@@ -46,7 +46,7 @@ class NoteWriterTest {
     void игрокНеМожетДописатьСвоиПоляВЗаметку() {
         // Попытка «взломать» frontmatter через имя: кавычка и перевод строки
         var s = approved(new Story("Атака", "Злодей\"\nскрыто: да", "Эпоха", 1, "Текст.", null), Story.NO_EDITS);
-        var withPlayer = new Submission(12, Status.APPROVED, "Ник\"\nтип: персонаж", s.original(), s.edits(),
+        var withPlayer = new Submission(12, Status.APPROVED, "Ник\"\nтип: персонаж", "lisa", s.original(), s.edits(),
                 "малое", null, "SUJAVA7", Instant.now(), Instant.now(), Submission.Note.NONE);
 
         String md = NoteWriter.markdown(withPlayer);

@@ -39,10 +39,13 @@ server:
 
 eretreya:
   site-origin: ${SITE_ORIGIN:https://sujava7.github.io}
+  site-url: ${SITE_URL:https://sujava7.github.io/eretreya-chronicle/}  # куда вести ссылку «вернуться в летопись»
   masters: ${MASTERS:SUJAVA7}   # логины GitHub через запятую
-  rate-limit: 5                 # заявок с одного адреса…
+  rate-limit: 5                 # заявок от одного игрока…
   rate-period: 1h               # …за такое время
   min-fill-time: 4s             # быстрее форму заполняют только боты
+  token-secret: ${TOKEN_SECRET:} # ключ подписи пропусков игроков; на Render обязателен (иначе пропуска сгорают при каждом сне)
+  token-lifetime: 30d           # через месяц игроку нужно войти снова
   vault:
     repo: ${VAULT_REPO:SUJAVA7/eretreya-vault}
     branch: main

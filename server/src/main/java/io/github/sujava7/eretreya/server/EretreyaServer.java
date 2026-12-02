@@ -27,9 +27,11 @@ public class EretreyaServer {
      * @param masters    логины GitHub, которым открыта модерация
      * @param rateLimit  сколько заявок можно прислать с одного адреса за {@code ratePeriod}
      * @param minFillTime быстрее этого форму заполняют только боты
+     * @param tokenSecret   ключ подписи пропусков игроков (не короче 32 символов); пусто — случайный при запуске
+     * @param tokenLifetime сколько действует пропуск, потом нужно войти снова
      */
     @ConfigurationProperties("eretreya")
     public record Settings(String siteOrigin, Set<String> masters, int rateLimit, Duration ratePeriod,
-                           Duration minFillTime) {
+                           Duration minFillTime, String tokenSecret, Duration tokenLifetime) {
     }
 }

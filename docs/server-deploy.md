@@ -1,8 +1,8 @@
 # Выкладка сервера заявок (Render + Neon)
 
 ```
-игрок ── форма на sujava7.github.io ──► сервер на Render ──► база Neon (PostgreSQL)
-мастер ── вход через GitHub ──────────► сервер на Render ──► новая заметка в eretreya-vault
+игрок ── вход через GitHub, форма на sujava7.github.io ──► сервер на Render ──► база Neon (PostgreSQL)
+мастер ── вход через GitHub ──────────────────────────► сервер на Render ──► новая заметка в eretreya-vault
                                                               └─► notify.yml → пересборка сайта
 ```
 
@@ -38,7 +38,10 @@ https://github.com/settings/personal-access-tokens/new
    (если имя занято, Render добавит хвост — смотреть вверху страницы сервиса).
 5. Проверка: `https://<адрес>/api/ping` отвечает `{"ok":true}`.
 
-## 4. Вход мастеров (GitHub OAuth App)
+## 4. Вход через GitHub (GitHub OAuth App)
+
+Одно приложение на всех: игроки входят на сайте (чтобы присылать заявки и видеть «Мои заявки»),
+мастера — ещё и на модерацию. Мастер или нет — решает список `MASTERS`.
 
 https://github.com/settings/applications/new
 
@@ -59,6 +62,16 @@ gh variable set SERVER_URL -R SUJAVA7/eretreya-chronicle --body "https://<адр
 ```
 
 И пересобрать сайт: Actions → «Сборка и выкладка летописи» → Run workflow.
+
+## Пропуска игроков (`TOKEN_SECRET`)
+
+После входа через GitHub сайт получает от сервера пропуск (JWT) на 30 дней и хранит его в браузере.
+Пропуска подписаны ключом `TOKEN_SECRET`. Его генерирует сам Render (`generateValue` в `render.yaml`),
+вписывать руками не нужно. Если в Environment его нет — добавить вручную: **Add Environment Variable** →
+`TOKEN_SECRET` → кнопка **Generate**.
+
+Без ключа сервер берёт случайный при каждом запуске, и игрокам пришлось бы входить заново после каждого сна
+сервера. Сменить ключ = разлогинить всех игроков (например, если ключ утёк).
 
 ## Мастера
 

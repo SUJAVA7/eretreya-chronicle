@@ -32,8 +32,13 @@ public class SubmissionService {
         this.repository = repository;
     }
 
-    public long submit(String playerName, Story story) {
-        return repository.insert(Text.clean(playerName), clean(story));
+    public long submit(Author author, String playerName, Story story) {
+        return repository.insert(author, Text.clean(playerName), clean(story));
+    }
+
+    /** Заявки игрока для страницы «Мои заявки» (последние 100 — больше там читать неудобно). */
+    public List<Submission> byAuthor(long githubId) {
+        return repository.listByAuthor(githubId, 100);
     }
 
     public Optional<Submission> find(long id) {

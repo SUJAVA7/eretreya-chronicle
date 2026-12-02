@@ -61,7 +61,8 @@ public final class SiteGenerator {
     /** Файл-метка в папке сайта: по нему понимаем, что папку можно очистить перед сборкой. */
     static final String MARKER = ".eretreya-site";
     private static final List<String> ASSETS = List.of(
-            "style.css", "fonts.css", "seasons.css", "chronicle.js", "seasons.js", "timeline.js", "propose.js");
+            "style.css", "fonts.css", "seasons.css", "chronicle.js", "seasons.js", "timeline.js", "propose.js",
+            "account.js", "mine.js");
 
     /**
      * Шрифты из WebJars (пакеты Fontsource): пакет → файлы без «-кириллица/латиница.woff2».
@@ -169,6 +170,7 @@ public final class SiteGenerator {
         renderCreations();
         renderApocrypha();
         renderPropose();
+        render("mine", "moi-zayavki.html", "Мои заявки", Map.of());
         return pageCount;
     }
 
@@ -325,10 +327,7 @@ public final class SiteGenerator {
                 .sorted(Comparator.comparing(Note.Epoch::order, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(Note::name)
                 .toList();
-        Map<String, Object> vars = new java.util.HashMap<>();
-        vars.put("epochs", epochs);
-        vars.put("serverUrl", serverUrl); // Map.of не принимает null, поэтому HashMap
-        render("propose", "predlozhit.html", "Предложить запись", vars);
+        render("propose", "predlozhit.html", "Предложить запись", Map.of("epochs", epochs));
     }
 
     private void renderIndex() throws IOException {
@@ -750,6 +749,7 @@ public final class SiteGenerator {
         ctx.setVariable("root", root);
         ctx.setVariable("title", title);
         ctx.setVariable("nav", nav(file, root));
+        ctx.setVariable("serverUrl", serverUrl); // нужен в шапке на всех страницах: вход через GitHub
         vars.forEach(ctx::setVariable);
         Path target = out.resolve(file);
         Files.createDirectories(target.getParent());

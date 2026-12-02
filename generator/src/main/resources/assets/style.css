@@ -277,6 +277,8 @@ a:focus-visible {
     width: min(82vw, 20rem);
     display: flex;
     flex-direction: column;
+    flex-wrap: nowrap; /* не хватило высоты — панель прокручивается, а не переносит пункты во вторую колонку */
+    justify-content: flex-start;
     align-items: stretch;
     gap: 0;
     padding: 0 0 1.25rem;
@@ -289,6 +291,10 @@ a:focus-visible {
     transform: translateX(-105%);
     visibility: hidden; /* закрытая панель недоступна и для Tab, и для экранных читалок */
     transition: transform 0.28s ease, visibility 0s linear 0.28s;
+  }
+
+  .js .site-nav > * {
+    flex-shrink: 0; /* пункты не сплющиваются, когда их больше, чем помещается по высоте */
   }
 
   .js .site-header.nav-open .site-nav {
@@ -1395,6 +1401,192 @@ h3 {
   padding: 0.75rem 1rem;
   background: var(--paper-deep);
   border-left: 4px solid var(--accent-soft);
+}
+
+/* ---------- вход через GitHub ---------- */
+
+/* Кнопка-ссылка: «Войти через GitHub» на странице формы и «Моих заявок» */
+.button {
+  display: inline-block;
+  padding: 0.5rem 1.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--paper);
+  color: var(--accent);
+}
+
+.login-needed {
+  padding: 0.75rem 1rem;
+  background: var(--paper-deep);
+  border-left: 4px solid var(--accent-soft);
+}
+
+.login-needed .hint {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.propose-who {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+/* В шапке: на компьютере — левый верхний угол (в правом — выбор сезона) */
+.account {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 11;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.account[hidden],
+.account [hidden] {
+  display: none;
+}
+
+.site-nav .account-login,
+.account-menu summary {
+  display: inline-block;
+  padding: 0.2rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  text-shadow: none;
+}
+
+.account-login-long {
+  display: none; /* на компьютере коротко — «Войти»; на телефоне в панели — полностью */
+}
+
+.account-menu summary::before {
+  content: "☉ ";
+  color: var(--accent);
+}
+
+.site-nav .account-login:hover,
+.account-menu summary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.account-menu ul {
+  left: 0;
+  transform: none; /* у края экрана список раскрываем вправо, а не по центру */
+}
+
+.account-logout {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 1.1rem;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--ink-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-logout:hover {
+  background: var(--paper-deep);
+}
+
+@media (max-width: 40rem) {
+  /* На телефоне — внизу выезжающей панели меню */
+  .js .account:not([hidden]) {
+    position: static;
+    margin: 1rem 0 0;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .js .site-nav a.account-login {
+    justify-content: center;
+    margin: 0.5rem 1.25rem 0;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--paper-deep);
+  }
+
+  .account-login-long {
+    display: inline;
+    margin-left: 0.3em; /* кнопка — flex, и пробел в начале этого кусочка браузер выбрасывает */
+  }
+
+  .js .account-menu summary {
+    border: none;
+    background: none;
+    text-transform: none; /* логин GitHub пишем как есть */
+    letter-spacing: 0.02em;
+  }
+
+  .js .account-logout {
+    min-height: 2.75rem;
+    padding: 0 1.25rem 0 2rem;
+    font-size: 1.05rem;
+  }
+}
+
+/* ---------- мои заявки ---------- */
+
+.mine-list {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mine-item {
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.75rem;
+  background: var(--paper-deep);
+  border-left: 4px solid var(--rule);
+}
+
+.mine-approved { border-left-color: var(--accent); }
+.mine-rejected { border-left-color: var(--great); }
+
+.mine-item p {
+  margin: 0.2rem 0;
+}
+
+.mine-badge {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.mine-approved .mine-badge { color: var(--accent); }
+.mine-rejected .mine-badge { color: var(--great); }
+
+.mine-when,
+.mine-note {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.mine-comment {
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 0.75rem;
+  border-left: 2px solid var(--accent-soft);
+  font-style: italic;
+  white-space: pre-line; /* переносы строк из комментария мастера */
+}
+
+.mine-comment-label {
+  font-style: normal;
+  color: var(--ink-soft);
 }
 
 /* Ловушка для ботов: убрана за край экрана, но не display:none — некоторые боты такое поле пропускают */

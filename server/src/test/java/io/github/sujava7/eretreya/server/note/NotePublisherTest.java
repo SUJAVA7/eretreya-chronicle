@@ -91,7 +91,7 @@ class NotePublisherTest {
     }
 
     private static Submission approved() {
-        return new Submission(7, Status.APPROVED, "Лиса",
+        return new Submission(7, Status.APPROVED, "Лиса", "lisa",
                 new Story("Судьба серого цветка", "Булькан", "Эпоха Сотворения", 14, "Цветок утонул.", null),
                 Story.NO_EDITS, "малое", null, "SUJAVA7", Instant.now(), Instant.now(), Submission.Note.NONE);
     }

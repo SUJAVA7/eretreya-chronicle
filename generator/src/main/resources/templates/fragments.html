@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Общие куски страниц. Подключаются в других шаблонах через th:replace="~{fragments :: имя}".
-  Переменные, доступные везде: root («» или «../»), title, nav.
+  Переменные, доступные везде: root («» или «../»), title, nav, serverUrl (адрес сервера заявок или null).
 -->
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 
@@ -33,6 +33,7 @@
     <link rel="stylesheet" th:href="${root} + 'assets/seasons.css'">
     <script th:src="${root} + 'assets/chronicle.js'" defer></script>
     <script th:src="${root} + 'assets/seasons.js'" defer></script>
+    <script th:if="${serverUrl != null}" th:src="${root} + 'assets/account.js'" defer></script>
 </head>
 
 <body>
@@ -75,6 +76,20 @@
                 </ul>
             </details>
         </th:block>
+        <!-- Вход через GitHub: на компьютере — в левом верхнем углу шапки, на телефоне — внизу панели меню.
+             Показывает и заполняет assets/account.js; пока сервер заявок не подключён, блока нет совсем. -->
+        <div class="account" th:if="${serverUrl != null}" th:attr="data-server=${serverUrl}" hidden>
+            <a class="account-login" href="#">Войти<span class="account-login-long"> через GitHub</span></a>
+            <details class="nav-group account-menu" hidden>
+                <summary class="account-name">игрок</summary>
+                <ul>
+                    <li><a th:href="${root} + 'moi-zayavki.html'"
+                           th:attr="aria-current=${title == 'Мои заявки'} ? 'page' : null">Мои заявки</a></li>
+                    <li class="account-master" hidden><a th:href="${serverUrl} + '/moderatsiya'">Модерация</a></li>
+                    <li><button type="button" class="account-logout">Выйти</button></li>
+                </ul>
+            </details>
+        </div>
     </nav>
 
     <!-- Выбор оформления: один значок текущего сезона; без JavaScript скрыт (seasons.js его покажет) -->

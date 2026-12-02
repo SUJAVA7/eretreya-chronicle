@@ -12,6 +12,8 @@
     </h1>
     <p class="meta">
         Прислал <strong th:text="${s.playerName()}">игрок</strong>
+        <th:block th:if="${s.authorLogin() != null}">(GitHub: <a th:href="'https://github.com/' + ${s.authorLogin()}"
+            th:text="${s.authorLogin()}" rel="noopener noreferrer">логин</a>)</th:block>
         <span th:text="${@dates.format(s.createdAt())}">дата</span>
         <th:block th:if="${s.reviewedBy() != null}"> · решил <strong th:text="${s.reviewedBy()}">мастер</strong>
             <span th:text="${@dates.format(s.reviewedAt())}">дата</span></th:block>

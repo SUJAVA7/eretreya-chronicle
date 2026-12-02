@@ -31,7 +31,7 @@ class SubmissionLogicTest {
 
     @Test
     void итоговыйТекстСобираетсяИзПравокИОригинала() {
-        var s = new Submission(1, Status.PENDING, "ник", original,
+        var s = new Submission(1, Status.PENDING, "ник", "nik", original,
                 new Story("Судьба серого цветка", "", null, null, null, null), null, null, null, null, Instant.now(),
                 Submission.Note.NONE);
 

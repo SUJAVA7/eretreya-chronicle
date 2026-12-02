@@ -3,6 +3,9 @@
 /*
  * Форма «Предложить запись».
  *
+ * Заявки принимаются только от вошедших через GitHub (вход — assets/account.js). Не вошёл — вместо формы
+ * приглашение войти; вошёл — форма, а имя в игре заранее подставлено из логина (его можно поменять).
+ *
  * Сервер заявок живёт на бесплатном Render и засыпает после 15 минут тишины; просыпается он
  * 30–60 секунд. Поэтому, как только страница открылась, мы его «будим» (GET /api/ping), а пока он
  * просыпается, показываем «Летописец просыпается…». Обычно к тому моменту, как игрок допишет
@@ -10,9 +13,11 @@
  */
 (function () {
   const form = document.querySelector('form.propose');
-  if (!form) return;
+  const account = window.eretreyaAccount;
+  if (!form || !account) return;
 
-  const api = form.dataset.api;
+  const loginBox = document.querySelector('.login-needed');
+  const loginButton = loginBox.querySelector('.login-button');
   const status = form.querySelector('.propose-status');
   const button = form.querySelector('button[type=submit]');
   const startedAt = Date.now(); // сервер сверит: слишком быстро заполняют только боты
@@ -23,12 +28,48 @@
     status.className = `propose-status ${kind || ''}`;
   }
 
+  // Черновик: если вход устарел посреди работы, текст сохраняем в sessionStorage — после входа
+  // через GitHub страница откроется заново, и форма заполнится из черновика
+  const DRAFT = 'eretreya-chernovik';
+  const FIELDS = ['playerName', 'characterName', 'title', 'epoch', 'year', 'whatHappened', 'contemporaries'];
+
+  function saveDraft() {
+    try {
+      sessionStorage.setItem(DRAFT, JSON.stringify(Object.fromEntries(FIELDS.map((f) => [f, form.elements[f].value]))));
+    } catch {
+      /* без sessionStorage просто не сохраним */
+    }
+  }
+
+  function restoreDraft() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT));
+      sessionStorage.removeItem(DRAFT);
+      if (draft) FIELDS.forEach((f) => { if (draft[f]) form.elements[f].value = draft[f]; });
+    } catch {
+      /* нет черновика — нечего восстанавливать */
+    }
+  }
+
+  /** Форма — вошедшим, приглашение войти — остальным. */
+  function showForAccount() {
+    const who = account.get();
+    loginBox.hidden = !!who;
+    form.hidden = !who;
+    loginButton.href = account.loginUrl();
+    if (who) {
+      restoreDraft();
+      form.querySelector('.propose-login').textContent = who.login;
+      if (!form.elements.playerName.value) form.elements.playerName.value = who.login;
+    }
+  }
+
   /** Будим сервер; если он ещё спит — пробуем снова, до двух минут. */
   async function wake() {
     const deadline = Date.now() + 120_000;
     while (Date.now() < deadline) {
       try {
-        const r = await fetch(`${api}/api/ping`, { cache: 'no-store' });
+        const r = await fetch(`${account.server}/api/ping`, { cache: 'no-store' });
         if (r.ok) {
           awake = true;
           say('Летописец готов слушать.', 'ok');
@@ -78,7 +119,7 @@
     button.disabled = true;
     say(awake ? 'Отправляем…' : 'Летописец просыпается, отправим, как только он будет готов…');
     try {
-      const r = await fetch(`${api}/api/zayavki`, {
+      const r = await account.api('/api/zayavki', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -91,6 +132,10 @@
       } else if (r.status === 400) {
         showErrors(answer.errors || {});
         say(answer.message || 'Проверь поля формы.', 'err');
+      } else if (r.status === 401) {
+        // Пропуск истёк (account.js его уже забыл). Текст — в черновик, он вернётся после входа
+        saveDraft();
+        say('Вход устарел. Войди через GitHub ещё раз — написанное вернётся в форму.', 'err');
       } else {
         say(answer.message || `Что-то пошло не так (${r.status}). Попробуй ещё раз позже.`, 'err');
       }
@@ -101,5 +146,16 @@
     }
   });
 
+  // Вошёл — форма. Вышел (или пропуск истёк) — показываем «Войти», но форму с текстом не прячем
+  document.addEventListener('eretreya:account', (e) => {
+    if (e.detail) {
+      showForAccount();
+    } else {
+      loginBox.hidden = false;
+      loginButton.href = account.loginUrl();
+    }
+  });
+  loginButton.addEventListener('click', saveDraft); // уходим на GitHub — написанное не должно пропасть
+  account.ready.then(showForAccount);
   wake();
 })();

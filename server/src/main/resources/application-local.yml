@@ -11,4 +11,5 @@ spring:
 
 eretreya:
   site-origin: http://localhost:8099     # локальная копия сайта (python -m http.server 8099 --directory site)
+  site-url: http://localhost:8099/
   min-fill-time: 1s

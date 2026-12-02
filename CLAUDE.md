@@ -301,3 +301,14 @@ Obsidian (канон)  ──git push──►  GitHub Actions  ──Java-ге�
 - **GitHub OAuth App** «Летопись Эретреи — модерация», callback `/login/oauth2/code/github`, scope `read:user`.
 - Секреты (`DATABASE_*`, `GITHUB_CLIENT_*`, `VAULT_TOKEN`) — только в Environment на Render.
 - Сайт знает адрес сервера из переменной репозитория `SERVER_URL`. Инструкция — docs/server-deploy.md.
+
+Вход игроков через GitHub (2026-12-02):
+
+- Заявки — только после входа через GitHub; у игрока есть страница «Мои заявки» (`moi-zayavki.html`, `GET /api/moi-zayavki`);
+  мастера входят с сайта, в меню у них ссылка «Модерация».
+- Схема — **пропуск в браузере**: `/vhod?nazad=<адрес сайта>` → GitHub → назад на сайт с `#kod=` (одноразовый, 2 минуты) →
+  `POST /api/vhod` выдаёт JWT (HS256, 30 дней), он лежит в `localStorage` и уходит в `Authorization: Bearer`.
+  Cookie между github.io и onrender.com не подходят: Safari и Firefox режут сторонние cookie.
+- `/api/**` — отдельная цепочка Spring Security без сессий (resource server); страницы модерации — как раньше, oauth2Login.
+- Ключ подписи — `TOKEN_SECRET` на Render (≥ 32 символа). У заявки хранится GitHub id и логин автора (миграция V3),
+  ограничение частоты — по игроку.

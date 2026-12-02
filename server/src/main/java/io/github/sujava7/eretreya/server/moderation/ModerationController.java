@@ -2,6 +2,7 @@ package io.github.sujava7.eretreya.server.moderation;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -42,10 +44,13 @@ public class ModerationController {
 
     private final SubmissionService service;
     private final NotePublisher notes;
+    private final String siteUrl;
 
-    public ModerationController(SubmissionService service, NotePublisher notes) {
+    public ModerationController(SubmissionService service, NotePublisher notes,
+                                @Value("${eretreya.site-url:}") String siteUrl) {
         this.service = service;
         this.notes = notes;
+        this.siteUrl = siteUrl.isBlank() ? null : siteUrl;
     }
 
     @GetMapping("/")
@@ -138,9 +143,14 @@ public class ModerationController {
         return "redirect:/moderatsiya/" + id;
     }
 
-    /** Сюда попадают после неудачного входа (логина нет в списке мастеров) и после выхода. */
-    @GetMapping("/vhod-zapreshchen")
-    public String denied() {
+    /**
+     * Сюда попадают: вошедший не мастер, кто открыл модерацию; неудачный вход; выход.
+     * Spring Security пересылает сюда и POST-запросы (если не мастер нажал кнопку), поэтому RequestMapping, а не GetMapping.
+     */
+    @RequestMapping("/vhod-zapreshchen")
+    public String denied(@AuthenticationPrincipal OAuth2User user, Model model) {
+        model.addAttribute("login", user == null ? null : user.getName());
+        model.addAttribute("siteUrl", siteUrl);
         return "denied";
     }
 }

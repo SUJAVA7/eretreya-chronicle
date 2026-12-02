@@ -2,11 +2,13 @@ package io.github.sujava7.eretreya.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -14,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,9 @@ import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import io.github.sujava7.eretreya.server.security.LoginCodes;
+import io.github.sujava7.eretreya.server.security.Player;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -47,23 +52,24 @@ class ServerIntegrationTest {
     @ServiceConnection // Spring Boot сам возьмёт адрес, логин и пароль этой базы
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
-    /** У каждого теста свой «адрес клиента» — иначе тесты съедят друг у друга лимит заявок. */
-    private static final AtomicInteger IP = new AtomicInteger(1);
+    /** У каждого теста свой игрок — иначе тесты съедят друг у друга лимит заявок. */
+    private static final AtomicLong PLAYER_ID = new AtomicLong(1000);
 
     @Autowired
     MockMvc mvc;
     @Autowired
     JdbcClient jdbc;
+    @Autowired
+    LoginCodes codes;
 
-    private static RequestPostProcessor from(String ip) {
-        return request -> {
-            request.setRemoteAddr(ip);
-            return request;
-        };
+    /** Игрок, вошедший на сайте: запрос несёт его пропуск (JWT) с id и логином GitHub. */
+    private static RequestPostProcessor player(long githubId) {
+        return jwt().jwt(j -> j.subject(Long.toString(githubId)).claim("login", "player" + githubId).claim("master", false))
+                .authorities(new SimpleGrantedAuthority("ROLE_PLAYER"));
     }
 
-    private static String nextIp() {
-        return "10.0.0." + IP.getAndIncrement();
+    private static long nextPlayer() {
+        return PLAYER_ID.getAndIncrement();
     }
 
     /** Мастер, вошедший через GitHub. */
@@ -80,8 +86,8 @@ class ServerIntegrationTest {
                 """.formatted(title, website, startedAt);
     }
 
-    private MockHttpServletRequestBuilder submit(String body, String ip) {
-        return post("/api/zayavki").contentType(MediaType.APPLICATION_JSON).content(body).with(from(ip));
+    private MockHttpServletRequestBuilder submit(String body, long playerId) {
+        return post("/api/zayavki").contentType(MediaType.APPLICATION_JSON).content(body).with(player(playerId));
     }
 
     private long count(String title) {
@@ -90,7 +96,7 @@ class ServerIntegrationTest {
 
     @Test
     void заявкаСохраняетсяНаПроверку() throws Exception {
-        mvc.perform(submit(json("Цветок утонул", ""), nextIp()))
+        mvc.perform(submit(json("Цветок утонул", ""), nextPlayer()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber());
 
@@ -100,7 +106,7 @@ class ServerIntegrationTest {
 
     @Test
     void ботЗаполнившийЛовушкуПолучаетОкНоНичегоНеСохраняется() throws Exception {
-        mvc.perform(submit(json("Спам от бота", "http://spam.example"), nextIp()))
+        mvc.perform(submit(json("Спам от бота", "http://spam.example"), nextPlayer()))
                 .andExpect(status().isCreated());
 
         assertThat(count("Спам от бота")).isZero();
@@ -108,7 +114,7 @@ class ServerIntegrationTest {
 
     @Test
     void ошибкиПолейВозвращаютсяПоИменам() throws Exception {
-        mvc.perform(submit("{\"playerName\":\"\",\"title\":\"\",\"whatHappened\":\"\",\"year\":-5}", nextIp()))
+        mvc.perform(submit("{\"playerName\":\"\",\"title\":\"\",\"whatHappened\":\"\",\"year\":-5}", nextPlayer()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.playerName").exists())
                 .andExpect(jsonPath("$.errors.title").exists())
@@ -117,11 +123,11 @@ class ServerIntegrationTest {
 
     @Test
     void шестаяЗаявкаЗаЧасОтклоняется() throws Exception {
-        String ip = nextIp();
+        long player = nextPlayer();
         for (int i = 0; i < 5; i++) {
-            mvc.perform(submit(json("Лимит " + i, ""), ip)).andExpect(status().isCreated());
+            mvc.perform(submit(json("Лимит " + i, ""), player)).andExpect(status().isCreated());
         }
-        mvc.perform(submit(json("Лимит 6", ""), ip)).andExpect(status().isTooManyRequests());
+        mvc.perform(submit(json("Лимит 6", ""), player)).andExpect(status().isTooManyRequests());
     }
 
     @Test
@@ -131,6 +137,13 @@ class ServerIntegrationTest {
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "https://sujava7.github.io"));
+
+        // Пропуск игрока едет в заголовке Authorization — его тоже надо разрешить
+        mvc.perform(options("/api/moi-zayavki")
+                        .header("Origin", "https://sujava7.github.io")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "authorization"))
+                .andExpect(status().isOk());
 
         mvc.perform(options("/api/zayavki")
                         .header("Origin", "https://evil.example")
@@ -146,7 +159,7 @@ class ServerIntegrationTest {
 
     @Test
     void мастерОдобряетСПравкамиАОригиналОстаётся() throws Exception {
-        mvc.perform(submit(json("Сырая заявка", ""), nextIp())).andExpect(status().isCreated());
+        mvc.perform(submit(json("Сырая заявка", ""), nextPlayer())).andExpect(status().isCreated());
         long id = jdbc.sql("SELECT id FROM submission WHERE title = 'Сырая заявка'").query(Long.class).single();
 
         mvc.perform(get("/moderatsiya").with(master("SUJAVA7")))
@@ -178,7 +191,7 @@ class ServerIntegrationTest {
 
     @Test
     void безЭпохиИГодаОдобритьНельзяНоПравкиСохраняются() throws Exception {
-        mvc.perform(post("/api/zayavki").contentType(MediaType.APPLICATION_JSON).with(from(nextIp())).content("""
+        mvc.perform(post("/api/zayavki").contentType(MediaType.APPLICATION_JSON).with(player(nextPlayer())).content("""
                         {"playerName":"Лиса","title":"Без даты","whatHappened":"Что-то было.","startedAt":%d}
                         """.formatted(System.currentTimeMillis() - 30_000)))
                 .andExpect(status().isCreated());
@@ -196,7 +209,7 @@ class ServerIntegrationTest {
 
     @Test
     void отказБезКомментарияНеПроходит() throws Exception {
-        mvc.perform(submit(json("Сомнительная заявка", ""), nextIp())).andExpect(status().isCreated());
+        mvc.perform(submit(json("Сомнительная заявка", ""), nextPlayer())).andExpect(status().isCreated());
         long id = jdbc.sql("SELECT id FROM submission WHERE title = 'Сомнительная заявка'").query(Long.class).single();
 
         mvc.perform(post("/moderatsiya/" + id).with(master("SUJAVA7")).with(csrf()).param("action", "reject"))
@@ -210,5 +223,74 @@ class ServerIntegrationTest {
     void безCsrfТокенаКнопкаМастераНеСработает() throws Exception {
         mvc.perform(post("/moderatsiya/1").with(master("SUJAVA7")).param("action", "approve"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void безВходаЗаявкуНеПринимаем() throws Exception {
+        mvc.perform(post("/api/zayavki").contentType(MediaType.APPLICATION_JSON).content(json("Аноним", "")))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(count("Аноним")).isZero();
+    }
+
+    @Test
+    void заявкаЗапоминаетАвтораИВиднаТолькоЕму() throws Exception {
+        long lisa = nextPlayer();
+        long fox = nextPlayer();
+        mvc.perform(submit(json("Заявка Лисы", ""), lisa)).andExpect(status().isCreated());
+        mvc.perform(submit(json("Заявка Лиса", ""), fox)).andExpect(status().isCreated());
+
+        assertThat(jdbc.sql("SELECT author_login FROM submission WHERE title = 'Заявка Лисы'").query(String.class).single())
+                .isEqualTo("player" + lisa);
+
+        mvc.perform(get("/api/moi-zayavki").with(player(lisa)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("Заявка Лисы"))
+                .andExpect(jsonPath("$[0].status").value("PENDING"));
+    }
+
+    @Test
+    void кодВходаМеняетсяНаПропускИПропускРаботает() throws Exception {
+        String code = codes.issue(new Player(555, "lisa", false));
+        String body = "{\"kod\":\"" + code + "\"}";
+
+        String answer = mvc.perform(post("/api/vhod").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value("lisa"))
+                .andExpect(jsonPath("$.master").value(false))
+                .andReturn().getResponse().getContentAsString();
+        String token = com.jayway.jsonpath.JsonPath.read(answer, "$.token");
+
+        // Настоящий пропуск и настоящая проверка подписи — без подмены из spring-security-test
+        mvc.perform(get("/api/ya").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value("lisa"));
+
+        // Код одноразовый
+        mvc.perform(post("/api/vhod").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        // Испорченный пропуск не пускает
+        mvc.perform(get("/api/ya").header("Authorization", "Bearer " + token + "x"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void входССайтаВедётНаGitHubАЧужойАдресНеПринимает() throws Exception {
+        mvc.perform(get("/vhod").param("nazad", "https://sujava7.github.io/eretreya-chronicle/predlozhit.html"))
+                .andExpect(redirectedUrl("/oauth2/authorization/github"));
+
+        mvc.perform(get("/vhod").param("nazad", "https://evil.example/"))
+                .andExpect(redirectedUrl("https://sujava7.github.io/"));
+    }
+
+    @Test
+    void игрокНеМастерНаМодерациюНеПопадает() throws Exception {
+        var notMaster = oauth2Login().oauth2User(new DefaultOAuth2User(
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER")), Map.of("login", "stranger"), "login"));
+
+        mvc.perform(get("/moderatsiya").with(notMaster))
+                .andExpect(status().isForbidden())
+                .andExpect(forwardedUrl("/vhod-zapreshchen"));
     }
 }

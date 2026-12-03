@@ -26,7 +26,7 @@ import io.github.sujava7.eretreya.server.EretreyaServer.Settings;
  *       браузер сам заголовок не подставит, и чужой сайт не сможет отправить заявку от имени игрока.
  *       Без пропуска открыты только {@code /api/ping} (разбудить сервер) и {@code /api/vhod} (получить пропуск).
  *       Браузер пустит запросы только со страниц сайта летописи (CORS).</li>
- *   <li><b>Всё остальное</b> — вход через GitHub и модерация. Обычная сессия с cookie; модерация —
+ *   <li><b>Всё остальное</b> — вход (GitHub, Discord, Google) и модерация. Обычная сессия с cookie; модерация —
  *       только роли MASTER. CSRF включён: Thymeleaf сам добавляет скрытый токен в каждую форму, и чужой
  *       сайт не сможет «нажать» за мастера кнопку «Одобрить».</li>
  * </ul>
@@ -53,13 +53,15 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    SecurityFilterChain pages(HttpSecurity http, GithubUserService users, SiteLogin siteLogin) throws Exception {
+    SecurityFilterChain pages(HttpSecurity http, AccountUserService users, SiteLogin siteLogin) throws Exception {
         http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/vhod", "/vhod-zapreshchen", "/error", "/moderatsiya.css", "/favicon.ico", "/webjars/**").permitAll()
                         .anyRequest().hasRole("MASTER"))
                 .oauth2Login(o -> o
-                        .userInfoEndpoint(u -> u.userService(users))
+                        // Кто открыл модерацию без входа — сразу на GitHub: мастера входят только через него
+                        .loginPage("/oauth2/authorization/github")
+                        .userInfoEndpoint(u -> u.userService(users).oidcUserService(users.oidc()))
                         .successHandler(siteLogin)
                         .failureHandler(siteLogin))
                 // Вошёл, но не мастер — объясняем, а не показываем голую ошибку 403

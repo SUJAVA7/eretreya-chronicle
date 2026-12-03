@@ -1,19 +1,20 @@
 'use strict';
 
 /*
- * Вход через GitHub на сайте летописи.
+ * Вход на сайте летописи: через GitHub, Discord или Google.
  *
  * Сайт статический, вход живёт на сервере заявок. Как это работает:
- *   1. «Войти» ведёт на сервер: /vhod?nazad=<эта страница>. Сервер отправляет на GitHub.
+ *   1. «Войти» ведёт на сервер: /vhod?nazad=<эта страница>. Там человек выбирает службу, сервер отправляет туда.
  *   2. После входа сервер возвращает сюда же с одноразовым кодом: …страница.html#kod=…
  *   3. Мы сразу убираем код из адреса и меняем его на пропуск (POST /api/vhod).
  *   4. Пропуск (JWT) лежит в localStorage и прикладывается к запросам: Authorization: Bearer …
  *
- * Пропуск — это не пароль: в нём только логин GitHub и срок действия, подписанные сервером.
+ * Пропуск — это не пароль: в нём только служба, номер аккаунта, логин или ник и срок действия, подписанные сервером.
  * «Выйти» просто забывает его в этом браузере.
  *
  * Другие скрипты (форма, «Мои заявки») берут отсюда window.eretreyaAccount:
- *   get()        — кто вошёл: {login, master, token, expiresAt} или null;
+ *   get()        — кто вошёл: {login, provider, master, token, expiresAt} или null;
+ *   nameOf(a)    — как назвать вошедшего: логин или ник, а у Google (логина нет) — «Google»;
  *   loginUrl()   — куда вести кнопку «Войти»;
  *   api(path, options) — fetch к серверу с пропуском; на 401 забывает пропуск;
  *   ready        — Promise: дождаться, пока закончится обмен кода (если он был).
@@ -50,6 +51,13 @@
     document.dispatchEvent(new CustomEvent('eretreya:account', { detail: account }));
   }
 
+  const PROVIDERS = { github: 'GitHub', discord: 'Discord', google: 'Google' };
+
+  /** Как назвать вошедшего в шапке и в форме. Имени у Google мы не просим — пишем название службы. */
+  function nameOf(account) {
+    return account.login || PROVIDERS[account.provider] || 'игрок';
+  }
+
   function loginUrl() {
     const back = location.href.split('#')[0];
     return `${server}/vhod?nazad=${encodeURIComponent(back)}`;
@@ -77,7 +85,7 @@
     login.href = loginUrl();
     menu.hidden = !account;
     if (account) {
-      name.textContent = account.login;
+      name.textContent = nameOf(account);
       master.hidden = !account.master;
     } else {
       menu.open = false;
@@ -100,12 +108,12 @@
       });
       if (r.ok) {
         const a = await r.json();
-        save({ login: a.login, master: a.master, token: a.token, expiresAt: a.expiresAt });
+        save({ login: a.login, provider: a.provider, master: a.master, token: a.token, expiresAt: a.expiresAt });
       }
     } catch {
       /* сервер не ответил — останемся невошедшими, кнопка «Войти» на месте */
     } finally {
-      login.innerHTML = 'Войти<span class="account-login-long"> через GitHub</span>';
+      login.innerHTML = 'Войти<span class="account-login-long"> в летопись</span>';
       show();
     }
   }
@@ -118,6 +126,6 @@
     if (hash.startsWith('#kod=')) ready = exchange(decodeURIComponent(hash.slice(5)));
   }
 
-  window.eretreyaAccount = { get: load, loginUrl, api, server, ready };
+  window.eretreyaAccount = { get: load, nameOf, loginUrl, api, server, ready };
   show();
 })();

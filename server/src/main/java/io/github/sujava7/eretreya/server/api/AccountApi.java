@@ -1,5 +1,6 @@
 package io.github.sujava7.eretreya.server.api;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
@@ -40,11 +41,10 @@ public class AccountApi {
         return codes.redeem(request.kod())
                 .map(player -> {
                     PlayerTokens.Issued issued = tokens.issue(player);
-                    return ResponseEntity.ok(Map.<String, Object>of(
-                            "token", issued.token(),
-                            "expiresAt", issued.expiresAt().toString(),
-                            "login", player.login(),
-                            "master", player.master()));
+                    Map<String, Object> answer = describe(player);
+                    answer.put("token", issued.token());
+                    answer.put("expiresAt", issued.expiresAt().toString());
+                    return ResponseEntity.ok(answer);
                 })
                 .orElseGet(() -> ResponseEntity.badRequest()
                         .body(Map.of("message", "Код входа устарел или уже использован. Войди ещё раз.")));
@@ -53,7 +53,15 @@ public class AccountApi {
     /** Кто я: сайт спрашивает это, чтобы убедиться, что пропуск ещё действует. */
     @GetMapping("/ya")
     public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
-        Player player = PlayerTokens.player(jwt);
-        return Map.of("login", player.login(), "master", player.master());
+        return describe(PlayerTokens.player(jwt));
+    }
+
+    /** Что сайт показывает в шапке: логин или ник (у Google — null, тогда сайт пишет «Google») и службу. */
+    private static Map<String, Object> describe(Player player) {
+        Map<String, Object> m = new LinkedHashMap<>(); // LinkedHashMap допускает null, Map.of — нет
+        m.put("login", player.login());
+        m.put("provider", player.provider());
+        m.put("master", player.master());
+        return m;
     }
 }

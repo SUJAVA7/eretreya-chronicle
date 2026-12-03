@@ -6,7 +6,9 @@ import java.time.Instant;
  * Заявка игрока, как она лежит в базе.
  *
  * @param playerName    имя или ник в игре, как игрок сам его написал
- * @param authorLogin   логин GitHub, под которым игрок вошёл; {@code null} у заявок, присланных до входа через GitHub
+ * @param authorProvider через что вошёл автор: {@code github}, {@code discord}, {@code google};
+ *                      {@code null} у заявок, присланных до входа на сайт
+ * @param authorLogin   логин GitHub или ник Discord автора; у Google и старых заявок {@code null}
  * @param original      что прислал игрок (не меняется)
  * @param edits         правки мастера: {@code null} в поле — «не правили», пустая строка — «очистили»
  * @param importance    важность, выбранная мастером при одобрении ({@code малое}, {@code важное}, {@code великое})
@@ -14,7 +16,8 @@ import java.time.Instant;
  * @param reviewedBy    логин GitHub мастера, принявшего решение
  * @param note          что стало с заметкой в хранилище (только у одобренных)
  */
-public record Submission(long id, Status status, String playerName, String authorLogin, Story original, Story edits,
+public record Submission(long id, Status status, String playerName, String authorProvider, String authorLogin,
+                         Story original, Story edits,
                          String importance, String masterComment, String reviewedBy, Instant reviewedAt,
                          Instant createdAt, Note note) {
 

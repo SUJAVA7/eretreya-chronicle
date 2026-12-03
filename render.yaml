@@ -27,10 +27,13 @@ services:
         sync: false
       - key: DATABASE_PASSWORD
         sync: false
-      - key: GITHUB_CLIENT_ID     # из GitHub OAuth App (вход мастеров)
+      - key: GITHUB_CLIENT_ID     # из GitHub OAuth App (вход мастеров и игроков)
         sync: false
       - key: GITHUB_CLIENT_SECRET
         sync: false
+      # DISCORD_CLIENT_ID / _SECRET и GOOGLE_CLIENT_ID / _SECRET (вход игроков) здесь нарочно не перечислены:
+      # Render мог бы создать их пустыми, а с пустым ключом сервер не запустится. Пока их нет — кнопок Discord
+      # и Google просто нет. Добавляются вручную, когда заведены приложения (docs/server-deploy.md).
       - key: VAULT_TOKEN          # fine-grained токен: только eretreya-vault, Contents: Read and write
         sync: false
       - key: TOKEN_SECRET         # ключ подписи пропусков игроков; Render сам придумает случайный (256 бит)

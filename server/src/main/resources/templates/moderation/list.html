@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org" th:data-season="${season}">
-<head th:replace="~{layout :: head('Заявки')}"></head>
+<head th:replace="~{layout :: head('Заявки — модерация')}"></head>
 <body>
 <th:block th:replace="~{layout :: header}"></th:block>
 <main>
@@ -33,7 +33,9 @@
                     <span class="card-excerpt" th:text="${#strings.abbreviate(s.current().whatHappened(), 180)}">Что произошло…</span>
                     <span class="meta">
                         <span th:text="${s.playerName()}">игрок</span>
-                        <th:block th:if="${s.authorLogin() != null}"> (<span th:text="${s.authorLogin()}">логин</span>)</th:block>
+                        <th:block th:if="${s.authorLogin() != null}"> (<span th:text="${s.authorLogin()}">логин</span><th:block
+                            th:if="${s.authorProvider() == 'discord'}">, Discord</th:block>)</th:block><th:block
+                            th:if="${s.authorProvider() == 'google'}"> (Google)</th:block>
                         <th:block th:if="${s.current().characterName() != null}"> · <span th:text="${s.current().characterName()}">персонаж</span></th:block>
                         · <span th:text="${@dates.format(s.createdAt())}">дата</span>
                         <th:block th:if="${s.reviewedBy() != null}"> · решил <span th:text="${s.reviewedBy()}">мастер</span></th:block>

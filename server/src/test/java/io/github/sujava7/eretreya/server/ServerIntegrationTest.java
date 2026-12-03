@@ -252,7 +252,7 @@ class ServerIntegrationTest {
 
     @Test
     void кодВходаМеняетсяНаПропускИПропускРаботает() throws Exception {
-        String code = codes.issue(new Player(555, "lisa", false));
+        String code = codes.issue(new Player("github", "555", "lisa", false));
         String body = "{\"kod\":\"" + code + "\"}";
 
         String answer = mvc.perform(post("/api/vhod").contentType(MediaType.APPLICATION_JSON).content(body))

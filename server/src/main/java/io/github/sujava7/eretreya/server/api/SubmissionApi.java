@@ -90,8 +90,8 @@ public class SubmissionApi {
             return accepted(0);
         }
         Player player = PlayerTokens.player(jwt);
-        // Лимит — на игрока (по id GitHub), а не на адрес: за одним адресом бывает целая компания у одного Wi-Fi
-        if (!limiter.tryAcquire("github:" + player.githubId())) {
+        // Лимит — на игрока (служба + номер аккаунта), а не на адрес: за одним адресом бывает целая компания у одного Wi-Fi
+        if (!limiter.tryAcquire(player.key())) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .body(Map.of("message", "Слишком много заявок подряд. Летописец не успевает — попробуй через час."));
         }
@@ -106,7 +106,7 @@ public class SubmissionApi {
      */
     @GetMapping("/moi-zayavki")
     public List<Map<String, Object>> mine(@AuthenticationPrincipal Jwt jwt) {
-        return service.byAuthor(PlayerTokens.player(jwt).githubId()).stream()
+        return service.byAuthor(PlayerTokens.player(jwt).author()).stream()
                 .map(SubmissionApi::forPlayer)
                 .toList();
     }

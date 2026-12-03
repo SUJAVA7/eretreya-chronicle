@@ -14,23 +14,24 @@
         Приём заявок ещё не открыт. Пока расскажи о событии своему мастеру — он запишет.
     </p>
 
-    <!-- Заявки принимаются только от вошедших через GitHub. Что показать — решает assets/propose.js -->
+    <!-- Заявки принимаются только от вошедших (GitHub, Discord или Google). Что показать — решает assets/propose.js -->
     <div class="login-needed" th:if="${serverUrl != null}" hidden>
         <p>
-            Записи в летопись присылают игроки, вошедшие через GitHub, — так мастер знает, от кого история,
+            Записи в летопись присылают вошедшие игроки — так мастер знает, от кого история,
             а ты потом увидишь, что с ней решили, в разделе «Мои заявки».
         </p>
         <p class="hint">
-            Мы узнаём от GitHub только твой логин. Ни почты, ни пароля, ни доступа к твоим репозиториям летопись не получает.
+            Войти можно через GitHub, Discord или Google — выбор на следующей странице. Летопись узнаёт только
+            логин или ник (у Google — лишь номер аккаунта). Ни почты, ни пароля, ни настоящего имени мы не получаем.
         </p>
-        <p><a class="button login-button" href="#">Войти через GitHub</a></p>
+        <p><a class="button login-button" href="#">Войти</a></p>
     </div>
 
     <!-- data-api — адрес сервера заявок; форму отправляет assets/propose.js -->
     <form class="propose" th:if="${serverUrl != null}" th:attr="data-api=${serverUrl}" novalidate hidden>
         <p class="propose-status" role="status" aria-live="polite">Летописец просыпается…</p>
-        <p class="propose-who">Ты вошёл как <strong class="propose-login">игрок</strong>.
-            Мы сохраним твой логин GitHub и имя, которое ты укажешь ниже. <a th:href="${root} + 'moi-zayavki.html'">Мои заявки →</a></p>
+        <p class="propose-who">Ты вошёл <span class="propose-how">как</span> <strong class="propose-login">игрок</strong>.
+            Мы сохраним, через что ты вошёл, твой логин или ник и имя, которое ты укажешь ниже. <a th:href="${root} + 'moi-zayavki.html'">Мои заявки →</a></p>
 
         <label>Как тебя зовут в игре <span class="req">*</span>
             <input name="playerName" maxlength="60" required autocomplete="nickname">

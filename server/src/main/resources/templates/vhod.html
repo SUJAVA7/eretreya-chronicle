@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- Выбор способа входа. Сюда ведёт кнопка «Войти» на сайте летописи (SiteLogin.start). -->
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:data-season="${season}">
+<head th:replace="~{layout :: head('Вход')}"></head>
+<body>
+<main class="narrow">
+    <div class="panel">
+        <span class="seal" aria-hidden="true">✦</span>
+        <h1>Вход в летопись</h1>
+        <p>Выбери, через что войти. Пароль ты вводишь самой службе — летописец его не видит и не хранит.</p>
+        <ul class="ways">
+            <li th:each="w : ${ways}">
+                <a class="way" th:classappend="'way-' + ${w.id()}" th:href="@{/oauth2/authorization/{id}(id=${w.id()})}">
+                    <span class="way-name">Войти через <span th:text="${w.name()}">GitHub</span></span>
+                    <span class="way-note" th:text="${w.note()}">узнаем только логин</span>
+                </a>
+            </li>
+        </ul>
+        <p class="way-after">После входа вернёшься туда, откуда пришёл.</p>
+        <p><a th:href="${back}">← Вернуться в летопись</a></p>
+    </div>
+</main>
+</body>
+</html>

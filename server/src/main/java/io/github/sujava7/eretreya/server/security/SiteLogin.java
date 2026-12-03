@@ -2,6 +2,7 @@ package io.github.sujava7.eretreya.server.security;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -9,11 +10,13 @@ import jakarta.servlet.http.HttpSession;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -24,8 +27,9 @@ import io.github.sujava7.eretreya.server.EretreyaServer.Settings;
  *
  * <ol>
  *   <li>Кнопка «Войти» на сайте ведёт сюда: {@code /vhod?nazad=<страница сайта>}. Запоминаем страницу
- *       в сессии и отправляем на GitHub.</li>
- *   <li>GitHub возвращает человека на сервер (Spring Security сам проверяет ответ GitHub).</li>
+ *       в сессии и показываем выбор: GitHub, Discord или Google (только те, для которых заданы ключи;
+ *       если способ один — сразу туда). {@code &cherez=discord} — сразу в Discord.</li>
+ *   <li>Служба возвращает человека на сервер (Spring Security сам проверяет её ответ).</li>
  *   <li>Если вход начался с сайта — возвращаем на ту же страницу сайта с одноразовым кодом
  *       ({@code #kod=…}), сайт обменяет его на пропуск. Если мастер входил прямо на сервере —
  *       ведём, куда он шёл (на модерацию).</li>
@@ -37,18 +41,21 @@ public class SiteLogin implements AuthenticationSuccessHandler, AuthenticationFa
     private static final String RETURN_TO = SiteLogin.class.getName() + ".nazad";
 
     private final String siteOrigin;
-    private final GithubUserService users;
+    private final AccountUserService users;
     private final LoginCodes codes;
+    private final LoginProviders providers;
     private final AuthenticationSuccessHandler direct = new SavedRequestAwareAuthenticationSuccessHandler();
 
-    public SiteLogin(Settings settings, GithubUserService users, LoginCodes codes) {
+    public SiteLogin(Settings settings, AccountUserService users, LoginCodes codes, LoginProviders providers) {
         this.siteOrigin = settings.siteOrigin().replaceAll("/+$", "");
         this.users = users;
         this.codes = codes;
+        this.providers = providers;
     }
 
     @GetMapping("/vhod")
-    public String start(@RequestParam(required = false) String nazad, HttpSession session) {
+    public String start(@RequestParam(required = false) String nazad, @RequestParam(required = false) String cherez,
+                        HttpSession session, Model model) {
         String back = siteAddress(nazad);
         if (back == null) {
             // Не страница нашего сайта — никуда не возвращаем. Иначе кто угодно мог бы сделать ссылку
@@ -56,7 +63,18 @@ public class SiteLogin implements AuthenticationSuccessHandler, AuthenticationFa
             return "redirect:" + siteOrigin + "/";
         }
         session.setAttribute(RETURN_TO, back);
-        return "redirect:/oauth2/authorization/github";
+        List<LoginProviders.Way> ways = providers.available();
+        if (ways.size() == 1) {
+            return "redirect:/oauth2/authorization/" + ways.getFirst().id();
+        }
+        for (LoginProviders.Way way : ways) {
+            if (way.id().equals(cherez)) {
+                return "redirect:/oauth2/authorization/" + way.id();
+            }
+        }
+        model.addAttribute("ways", ways);
+        model.addAttribute("back", back);
+        return "vhod";
     }
 
     /** Адрес страницы сайта без «#…» или {@code null}, если это не наш сайт. */
@@ -83,14 +101,16 @@ public class SiteLogin implements AuthenticationSuccessHandler, AuthenticationFa
             direct.onAuthenticationSuccess(request, response, authentication);
             return;
         }
-        Player player = users.player((OAuth2User) authentication.getPrincipal());
+        // Через какую службу вошёл — имя регистрации из application.yml: github, discord или google
+        String provider = ((OAuth2AuthenticationToken) authentication).getAuthorizedClientRegistrationId();
+        Player player = users.player(provider, (OAuth2User) authentication.getPrincipal());
         response.sendRedirect(back + "#kod=" + codes.issue(player));
     }
 
     @Override
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
                                         AuthenticationException exception) throws IOException {
-        // Например, человек нажал на GitHub «Cancel». Возвращаем туда, откуда пришёл, с пометкой.
+        // Например, человек нажал в GitHub или Discord «Отмена». Возвращаем туда, откуда пришёл, с пометкой.
         String back = takeReturnAddress(request);
         response.sendRedirect(back != null ? back + "#vhod=otmenen" : request.getContextPath() + "/vhod-zapreshchen");
     }

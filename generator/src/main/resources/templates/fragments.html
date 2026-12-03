@@ -77,10 +77,10 @@
                 </ul>
             </details>
         </th:block>
-        <!-- Вход через GitHub: на компьютере — в левом верхнем углу шапки, на телефоне — внизу панели меню.
+        <!-- Вход (GitHub, Discord, Google — выбор на сервере): на компьютере — в левом верхнем углу шапки, на телефоне — внизу панели меню.
              Показывает и заполняет assets/account.js; пока сервер заявок не подключён, блока нет совсем. -->
         <div class="account" th:if="${serverUrl != null}" th:attr="data-server=${serverUrl}" hidden>
-            <a class="account-login" href="#">Войти<span class="account-login-long"> через GitHub</span></a>
+            <a class="account-login" href="#">Войти<span class="account-login-long"> в летопись</span></a>
             <details class="nav-group account-menu" hidden>
                 <summary class="account-name">игрок</summary>
                 <ul>

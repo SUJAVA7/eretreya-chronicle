@@ -3,7 +3,7 @@
 /*
  * Форма «Предложить запись».
  *
- * Заявки принимаются только от вошедших через GitHub (вход — assets/account.js). Не вошёл — вместо формы
+ * Заявки принимаются только от вошедших (GitHub, Discord или Google; вход — assets/account.js). Не вошёл — вместо формы
  * приглашение войти; вошёл — форма, а имя в игре заранее подставлено из логина (его можно поменять).
  *
  * Сервер заявок живёт на бесплатном Render и засыпает после 15 минут тишины; просыпается он
@@ -29,7 +29,7 @@
   }
 
   // Черновик: если вход устарел посреди работы, текст сохраняем в sessionStorage — после входа
-  // через GitHub страница откроется заново, и форма заполнится из черновика
+  // через сервер страница откроется заново, и форма заполнится из черновика
   const DRAFT = 'eretreya-chernovik';
   const FIELDS = ['playerName', 'characterName', 'title', 'epoch', 'year', 'whatHappened', 'contemporaries'];
 
@@ -59,8 +59,11 @@
     loginButton.href = account.loginUrl();
     if (who) {
       restoreDraft();
-      form.querySelector('.propose-login').textContent = who.login;
-      if (!form.elements.playerName.value) form.elements.playerName.value = who.login;
+      form.querySelector('.propose-login').textContent = account.nameOf(who);
+      // Логина нет (Google) — «вошёл через Google», а не «вошёл как Google»
+      form.querySelector('.propose-how').textContent = who.login ? 'как' : 'через';
+      // Подставляем логин или ник как имя в игре (его можно исправить). У Google логина нет — поле пустое.
+      if (!form.elements.playerName.value && who.login) form.elements.playerName.value = who.login;
     }
   }
 
@@ -135,7 +138,7 @@
       } else if (r.status === 401) {
         // Пропуск истёк (account.js его уже забыл). Текст — в черновик, он вернётся после входа
         saveDraft();
-        say('Вход устарел. Войди через GitHub ещё раз — написанное вернётся в форму.', 'err');
+        say('Вход устарел. Войди ещё раз — написанное вернётся в форму.', 'err');
       } else {
         say(answer.message || `Что-то пошло не так (${r.status}). Попробуй ещё раз позже.`, 'err');
       }
@@ -155,7 +158,7 @@
       loginButton.href = account.loginUrl();
     }
   });
-  loginButton.addEventListener('click', saveDraft); // уходим на GitHub — написанное не должно пропасть
+  loginButton.addEventListener('click', saveDraft); // уходим на вход — написанное не должно пропасть
   account.ready.then(showForAccount);
   wake();
 })();

@@ -25,7 +25,7 @@ import io.github.sujava7.eretreya.server.submission.Submission.Story;
 public class SubmissionRepository {
 
     private static final String COLUMNS = """
-            id, status, player_name, author_login,
+            id, status, player_name, author_provider, author_login,
             title, character_name, epoch, world_year, what_happened, contemporaries,
             edited_title, edited_character_name, edited_epoch, edited_world_year,
             edited_what_happened, edited_contemporaries,
@@ -43,13 +43,14 @@ public class SubmissionRepository {
     public long insert(Author author, String playerName, Story story) {
         return jdbc.sql("""
                         INSERT INTO submission
-                            (author_github_id, author_login, player_name,
+                            (author_provider, author_id, author_login, player_name,
                              title, character_name, epoch, world_year, what_happened, contemporaries)
-                        VALUES (:authorId, :authorLogin, :player,
+                        VALUES (:provider, :authorId, :authorLogin, :player,
                                 :title, :character, :epoch, :year, :what, :contemporaries)
                         RETURNING id
                         """)
-                .param("authorId", author.githubId())
+                .param("provider", author.provider())
+                .param("authorId", author.id())
                 .param("authorLogin", author.login())
                 .param("player", playerName)
                 .param("title", story.title())
@@ -80,9 +81,11 @@ public class SubmissionRepository {
     }
 
     /** Заявки одного автора, новые сверху — для страницы «Мои заявки». */
-    public List<Submission> listByAuthor(long githubId, int limit) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM submission WHERE author_github_id = :author ORDER BY created_at DESC LIMIT :limit")
-                .param("author", githubId)
+    public List<Submission> listByAuthor(String provider, String id, int limit) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM submission"
+                        + " WHERE author_provider = :provider AND author_id = :author ORDER BY created_at DESC LIMIT :limit")
+                .param("provider", provider)
+                .param("author", id)
                 .param("limit", limit)
                 .query(SubmissionRepository::map)
                 .list();
@@ -163,6 +166,7 @@ public class SubmissionRepository {
                 rs.getLong("id"),
                 Status.valueOf(rs.getString("status")),
                 rs.getString("player_name"),
+                rs.getString("author_provider"),
                 rs.getString("author_login"),
                 new Story(rs.getString("title"), rs.getString("character_name"), rs.getString("epoch"),
                         rs.getObject("world_year", Integer.class), rs.getString("what_happened"),

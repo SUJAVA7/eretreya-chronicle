@@ -18,7 +18,7 @@ import io.github.sujava7.eretreya.server.EretreyaServer.Settings;
 /** Одноразовые коды, пропуска и проверка адреса возврата — без сервера и базы. */
 class LoginTest {
 
-    private static final Player LISA = new Player(42, "lisa", false);
+    private static final Player LISA = new Player("discord", "80351110224678912", "lisa", false);
 
     /** Часы, которые можно «перематывать». */
     private static final class TestClock extends Clock {
@@ -71,12 +71,31 @@ class LoginTest {
     void пропускЧитаетсяОбратноИДействуетМесяц() {
         // Ключ подписи проверяет срок по настоящим часам, поэтому здесь — настоящие часы
         PlayerTokens tokens = new PlayerTokens(settings("a".repeat(32)), Clock.systemUTC());
-        PlayerTokens.Issued issued = tokens.issue(new Player(7, "SUJAVA7", true));
+        PlayerTokens.Issued issued = tokens.issue(new Player("github", "7", "SUJAVA7", true));
 
         Jwt jwt = tokens.decoder().decode(issued.token());
 
-        assertThat(PlayerTokens.player(jwt)).isEqualTo(new Player(7, "SUJAVA7", true));
+        assertThat(PlayerTokens.player(jwt)).isEqualTo(new Player("github", "7", "SUJAVA7", true));
         assertThat(Duration.between(Instant.now(), issued.expiresAt())).isBetween(Duration.ofDays(29), Duration.ofDays(31));
+    }
+
+    @Test
+    void пропускИгрокаGoogleБезЛогина() {
+        PlayerTokens tokens = new PlayerTokens(settings("a".repeat(32)), Clock.systemUTC());
+        Player google = new Player("google", "1093847561029384756", null, false);
+
+        Jwt jwt = tokens.decoder().decode(tokens.issue(google).token());
+
+        assertThat(PlayerTokens.player(jwt)).isEqualTo(google);
+    }
+
+    @Test
+    void старыйПропускБезСлужбыСчитаетсяGitHub() {
+        // Так выглядели пропуска до входа через Discord и Google: службы в них нет
+        Jwt old = Jwt.withTokenValue("x").header("alg", "HS256")
+                .subject("555").claim("login", "lisa").claim("master", false).build();
+
+        assertThat(PlayerTokens.player(old)).isEqualTo(new Player("github", "555", "lisa", false));
     }
 
     @Test
@@ -106,7 +125,7 @@ class LoginTest {
 
     @Test
     void вернутьсяМожноТолькоНаСайтЛетописи() {
-        SiteLogin login = new SiteLogin(settings(""), new GithubUserService(settings("")), new LoginCodes(new TestClock()));
+        SiteLogin login = new SiteLogin(settings(""), new AccountUserService(settings("")), new LoginCodes(new TestClock()), null);
 
         assertThat(login.siteAddress("https://sujava7.github.io/eretreya-chronicle/predlozhit.html#старое"))
                 .isEqualTo("https://sujava7.github.io/eretreya-chronicle/predlozhit.html");

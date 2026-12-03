@@ -37,8 +37,8 @@ public class SubmissionService {
     }
 
     /** Заявки игрока для страницы «Мои заявки» (последние 100 — больше там читать неудобно). */
-    public List<Submission> byAuthor(long githubId) {
-        return repository.listByAuthor(githubId, 100);
+    public List<Submission> byAuthor(Author author) {
+        return repository.listByAuthor(author.provider(), author.id(), 100);
     }
 
     public Optional<Submission> find(long id) {

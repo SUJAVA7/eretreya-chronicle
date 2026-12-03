@@ -801,6 +801,54 @@ fieldset:disabled .actions {
   color: var(--accent);
 }
 
+/* Выбор способа входа: большие кнопки служб, под названием — что мы узнаем */
+.ways {
+  list-style: none;
+  margin: 1.4rem 0 0.6rem;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.way {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+}
+
+.way:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+  filter: brightness(1.05);
+}
+
+.way-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.way-note {
+  font-size: 0.82rem;
+  opacity: 0.85;
+}
+
+/* Цвета служб — как у их собственных кнопок, чтобы узнавались с первого взгляда */
+.way-github { background: #24292f; border-color: #24292f; color: #fff; }
+.way-discord { background: #5865f2; border-color: #5865f2; color: #fff; }
+.way-google { background: #fff; border-color: #c9ccd1; color: #1f1f1f; }
+
+.way-after {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
 @media (max-width: 40rem) {
   h1 {
     font-size: 1.5rem;

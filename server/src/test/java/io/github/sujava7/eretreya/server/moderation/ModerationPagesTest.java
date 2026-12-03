@@ -59,11 +59,11 @@ class ModerationPagesTest {
             "Духи нашли у ручья цветок, который не был ни зелёным, ни синим, а серым.", null);
 
     /** На проверке, мастер поправил название и год. */
-    private static final Submission EDITED = new Submission(7, Status.PENDING, "Лиса", "lisa", ORIGINAL,
+    private static final Submission EDITED = new Submission(7, Status.PENDING, "Лиса", "github", "lisa", ORIGINAL,
             new Story("Первый серый цветок", null, null, 15, null, null), null, null, null, null, SENT, Note.NONE);
 
     /** Отклонена с комментарием. */
-    private static final Submission REJECTED = new Submission(3, Status.REJECTED, "Ник", "nik",
+    private static final Submission REJECTED = new Submission(3, Status.REJECTED, "Ник", "github", "nik",
             new Story("Пень летает", null, null, null, "Пень Пенькович взлетел над лесом.", null), Story.NO_EDITS,
             null, "Духи земли не летают — перепиши, пожалуйста.", "SUJAVA7", SENT.plusSeconds(3600), SENT, Note.NONE);
 

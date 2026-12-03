@@ -322,3 +322,14 @@ Obsidian (канон)  ──git push──►  GitHub Actions  ──Java-ге�
 - **Модерация** — в стиле сайта: Alegreya из WebJars (`/webjars/…`, webjars-locator-lite), палитра сезона по дате
   (`Dates.season()`, через модель — в data-* Thymeleaf не пускает к бинам). Палитры — копия `seasons.css` сайта.
   Шаблоны проверяет `ModerationPagesTest` (без базы и Docker).
+
+Вход через Discord и Google (2026-12-03):
+
+- Игроки входят через **GitHub, Discord или Google**; мастера — **только GitHub** (`MASTERS` — логины GitHub).
+  Страница выбора — `/vhod` на сервере (`SiteLogin`, шаблон `vhod.html`); `&cherez=discord` ведёт сразу в службу.
+- Службы без ключей (`not-configured`) скрыты (`LoginProviders`); если настроен один GitHub — сразу на GitHub.
+  Ключи `DISCORD_CLIENT_*`, `GOOGLE_CLIENT_*` — только вручную в Environment на Render (не в `render.yaml`).
+- Минимум данных: Discord — scope `identify` (номер и ник), Google — только `openid` (номер аккаунта, без имени и почты;
+  на сайте вместо логина пишем «Google»).
+- Автор заявки — (`author_provider`, `author_id`, `author_login`), миграция V4. В пропуске: `sub` = номер аккаунта,
+  `provider`, `login` (у Google нет), `master`. Старые пропуска без `provider` считаются GitHub.

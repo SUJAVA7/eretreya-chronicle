@@ -38,7 +38,8 @@ import io.github.sujava7.eretreya.server.EretreyaServer.Settings;
  * пропуск: сайт хранит его у себя (localStorage) и прикладывает к запросам в заголовке
  * {@code Authorization: Bearer …}.
  *
- * <p>Внутри пропуска — id и логин GitHub, мастер ли это и до какого времени пропуск действует.
+ * <p>Внутри пропуска — через что человек вошёл (GitHub, Discord, Google), номер аккаунта, логин или ник,
+ * мастер ли это и до какого времени пропуск действует.
  * Подделать его нельзя: без ключа подпись не сойдётся. Ключ — переменная окружения {@code TOKEN_SECRET},
  * в репозитории его нет.
  */
@@ -73,16 +74,18 @@ public class PlayerTokens {
     public Issued issue(Player player) {
         Instant now = clock.instant();
         Instant expires = now.plus(lifetime);
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(ISSUER)
-                .subject(Long.toString(player.githubId()))
-                .claim("login", player.login())
+                .subject(player.id())
+                .claim("provider", player.provider())
                 .claim("master", player.master())
                 .issuedAt(now)
-                .expiresAt(expires)
-                .build();
+                .expiresAt(expires);
+        if (player.login() != null) { // у Google логина нет
+            claims.claim("login", player.login());
+        }
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
-        String token = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        String token = encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
         return new Issued(token, expires);
     }
 
@@ -91,19 +94,23 @@ public class PlayerTokens {
         return decoder;
     }
 
-    /** Кто пришёл с этим (уже проверенным) пропуском. */
+    /**
+     * Кто пришёл с этим (уже проверенным) пропуском. В пропусках, выданных до входа через Discord и Google,
+     * службы нет — все они через GitHub. Так уже вошедших игроков не выкидывает.
+     */
     public static Player player(Jwt jwt) {
-        return new Player(Long.parseLong(jwt.getSubject()), jwt.getClaimAsString("login"),
+        String provider = jwt.hasClaim("provider") ? jwt.getClaimAsString("provider") : Player.GITHUB;
+        return new Player(provider, jwt.getSubject(), jwt.getClaimAsString("login"),
                 Boolean.TRUE.equals(jwt.getClaimAsBoolean("master")));
     }
 
-    /** Пропуск → вошедший пользователь Spring Security: имя — логин, роли — PLAYER и, если мастер, MASTER. */
+    /** Пропуск → вошедший пользователь Spring Security: имя — номер аккаунта, роли — PLAYER и, если мастер, MASTER. */
     static JwtAuthenticationConverter authenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setPrincipalClaimName("login");
+        converter.setPrincipalClaimName("sub"); // логина у Google нет, а номер аккаунта есть всегда
         converter.setJwtGrantedAuthoritiesConverter(jwt -> player(jwt).master()
-                ? List.of(GithubUserService.PLAYER, GithubUserService.MASTER)
-                : List.of(GithubUserService.PLAYER));
+                ? List.of(AccountUserService.PLAYER, AccountUserService.MASTER)
+                : List.of(AccountUserService.PLAYER));
         return converter;
     }
 

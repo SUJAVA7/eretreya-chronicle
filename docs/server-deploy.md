@@ -53,6 +53,44 @@ https://github.com/settings/applications/new
 На Render: сервис → **Environment** → вписать `GITHUB_CLIENT_ID` и `GITHUB_CLIENT_SECRET` → **Save changes**
 (Render перезапустит сервер).
 
+## 4а. Вход игроков через Discord и Google (необязательно)
+
+Игроки без GitHub могут входить через Discord или Google. Мастера — всегда только через GitHub.
+Пока ключей службы нет, её кнопки на странице входа просто нет (сервер работает и без них).
+Если ключи есть только у GitHub, «Войти» ведёт прямо на GitHub, без страницы выбора.
+
+Переменные **не** перечислены в `render.yaml` нарочно: Blueprint создал бы их пустыми, а с пустым ключом
+сервер не запустится. Их добавляют руками: Render → сервис → **Environment** → **Add Environment Variable**.
+
+### Discord
+
+https://discord.com/developers/applications → **New Application** (имя, например, `Летопись Эретреи`).
+
+- **OAuth2** → **Redirects** → **Add Redirect**: `https://<адрес Render>/login/oauth2/code/discord` → **Save Changes**.
+- Там же скопировать **Client ID**, нажать **Reset Secret** и скопировать **Client Secret**.
+- Бот не нужен, галочки scopes в генераторе ссылок трогать не надо: сервер сам просит только `identify`
+  (номер аккаунта и ник — без почты и списка серверов).
+
+На Render: `DISCORD_CLIENT_ID` и `DISCORD_CLIENT_SECRET` → **Save changes**.
+
+### Google
+
+https://console.cloud.google.com → создать проект (например, `eretreya`) → **Google Auth Platform**.
+
+1. **Branding** — имя приложения `Летопись Эретреи` и почта поддержки. Если Google попросит
+   **Authorized domains** — вписать адрес сервера без `https://` (`eretreya-letopis.onrender.com`).
+   Логотип не загружать: с ним Google требует проверку.
+2. **Audience** — **External**, затем **Publish app** (в режиме Testing войти смогут только вписанные вручную люди).
+   Мы просим только `openid`, это «нечувствительный» доступ — проверка Google для него не нужна.
+3. **Clients** → **Create client** → тип **Web application**:
+   - **Authorized redirect URIs:** `https://<адрес Render>/login/oauth2/code/google`
+   - **Create** → скопировать **Client ID** и **Client secret**.
+
+На Render: `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET` → **Save changes**.
+
+Сервер просит у Google только `openid`: приходит лишь номер аккаунта (`sub`) — ни имени, ни почты, ни фото.
+Поэтому у игрока, вошедшего через Google, на сайте вместо логина написано «Google», а имя в игре он вписывает сам.
+
 ## 5. Подключить форму на сайте
 
 Адрес сервера — в переменную репозитория `SERVER_URL` (не секрет, адрес и так виден в браузере):
@@ -65,7 +103,7 @@ gh variable set SERVER_URL -R SUJAVA7/eretreya-chronicle --body "https://<адр
 
 ## Пропуска игроков (`TOKEN_SECRET`)
 
-После входа через GitHub сайт получает от сервера пропуск (JWT) на 30 дней и хранит его в браузере.
+После входа (GitHub, Discord или Google) сайт получает от сервера пропуск (JWT) на 30 дней и хранит его в браузере.
 Пропуска подписаны ключом `TOKEN_SECRET`. Его генерирует сам Render (`generateValue` в `render.yaml`),
 вписывать руками не нужно. Если в Environment его нет — добавить вручную: **Add Environment Variable** →
 `TOKEN_SECRET` → кнопка **Generate**.

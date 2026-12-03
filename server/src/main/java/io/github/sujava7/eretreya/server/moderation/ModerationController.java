@@ -2,7 +2,6 @@ package io.github.sujava7.eretreya.server.moderation;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
@@ -44,31 +43,11 @@ public class ModerationController {
 
     private final SubmissionService service;
     private final NotePublisher notes;
-    private final String siteUrl;
-    private final Dates dates;
 
-    public ModerationController(SubmissionService service, NotePublisher notes, Dates dates,
-                                @Value("${eretreya.site-url:}") String siteUrl) {
+    // Сезон и ссылку «← в летопись» для всех страниц добавляет PageModel
+    public ModerationController(SubmissionService service, NotePublisher notes) {
         this.service = service;
         this.notes = notes;
-        this.dates = dates;
-        this.siteUrl = siteUrl.isBlank() ? null : siteUrl;
-    }
-
-    /** Ссылка «← в летопись» в шапке всех страниц модерации (null — ссылки нет). */
-    @ModelAttribute("siteUrl")
-    String siteUrl() {
-        return siteUrl;
-    }
-
-    /**
-     * Сезонная тема всех страниц модерации: {@code <html th:data-season="${season}">}.
-     * Через модель, а не {@code ${@dates.season()}} прямо в шаблоне: в атрибутах вроде data-* Thymeleaf
-     * из соображений безопасности не разрешает обращаться к бинам.
-     */
-    @ModelAttribute("season")
-    String season() {
-        return dates.season();
     }
 
     @GetMapping("/")
@@ -168,7 +147,6 @@ public class ModerationController {
     @RequestMapping("/vhod-zapreshchen")
     public String denied(@AuthenticationPrincipal OAuth2User user, Model model) {
         model.addAttribute("login", user == null ? null : user.getName());
-        model.addAttribute("siteUrl", siteUrl);
         return "denied";
     }
 }

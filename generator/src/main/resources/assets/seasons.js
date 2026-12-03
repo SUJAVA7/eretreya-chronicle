@@ -66,6 +66,8 @@
     document.querySelectorAll('button[data-season]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.season === choice));
     });
+    // Земля внизу страницы — даже при «меньше движения»: она неподвижна, только трава не качается
+    scenery.ground(season);
     decorate(season);
   }
 
@@ -107,6 +109,8 @@
   }
 
   // ---------- украшения ----------
+  // Сложные украшения (бабочки, клумбы, земля) — в assets/scenery.js; он подключён раньше этого файла
+  const scenery = window.eretreyaScenery;
   let layer = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -166,18 +170,24 @@
         particles('fall snow', n(25), { size: [3, 8], dur: [16, 30] });
       },
     },
+    // Весна — не «что-то падает», а «что-то растёт и оживает» (иначе выходит та же осень, только розовая)
     spring: {
-      day: (n) => particles('fall petal', n(32), { size: [10, 18], dur: [10, 20] }),
-      // Закат и тёплый весенний дождик, лепестки сбивает каплями
-      evening: (n) => {
-        particles('fall rain', n(55), { size: [8, 14], dur: [0.7, 1.3], drift: [4, 8], sway: [0, 0] });
-        particles('fall petal', n(16), { size: [10, 16], dur: [8, 14] });
+      // В нижних углах растут цветы и раскрываются на глазах; бабочки порхают и садятся на них (scenery.js)
+      day: (n) => {
+        const flowers = scenery.flowerBeds(layer, true);
+        scenery.butterflies(layer, n(7), flowers);
       },
+      // Закат после тёплого дождя: дождик стихает, над полями проступает радуга
+      evening: (n) => {
+        add('rainbow');
+        particles('fall rain', n(28), { size: [8, 14], dur: [0.8, 1.4], drift: [3, 6], sway: [0, 0] });
+        scenery.flowerBeds(layer, true);
+      },
+      // Ночью цветы спят: бутоны закрыты; звёзды и луна
       night: (n) => {
         particles('star', n(80), { size: [1, 3], dur: [2, 6], y: [0, 70] });
         add('moon');
-        particles('firefly', n(10), { size: [3, 5], dur: [3, 7], y: [30, 95] });
-        particles('fall petal', n(8), { size: [10, 15], dur: [14, 22] });
+        scenery.flowerBeds(layer, false);
       },
     },
     summer: {
@@ -222,6 +232,19 @@
     SCENES[season][time]((count) => Math.max(1, Math.round(count * scale)));
     document.body.prepend(layer);
   }
+
+  // Клумбы, бабочки и земля рисуются под ширину окна. Окно заметно изменилось (повернули телефон,
+  // растянули окно) — перерисовываем; мелкие изменения (полоса прокрутки, адресная строка) не трогаем.
+  let drawnWidth = window.innerWidth;
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (Math.abs(window.innerWidth - drawnWidth) < 40) return;
+      drawnWidth = window.innerWidth;
+      apply();
+    }, 300);
+  });
 
   apply();
 })();

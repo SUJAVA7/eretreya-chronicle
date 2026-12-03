@@ -61,7 +61,7 @@ public final class SiteGenerator {
     /** Файл-метка в папке сайта: по нему понимаем, что папку можно очистить перед сборкой. */
     static final String MARKER = ".eretreya-site";
     private static final List<String> ASSETS = List.of(
-            "style.css", "fonts.css", "seasons.css", "chronicle.js", "seasons.js", "timeline.js", "propose.js",
+            "style.css", "fonts.css", "seasons.css", "chronicle.js", "scenery.js", "seasons.js", "timeline.js", "propose.js",
             "account.js", "mine.js");
 
     /**

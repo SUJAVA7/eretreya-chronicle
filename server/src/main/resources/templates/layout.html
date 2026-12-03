@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Общие куски страниц модерации -->
+<!-- Общие куски страниц модерации. Тема сезона — атрибут data-season у <html> каждой страницы (Dates.season()). -->
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(title)">
     <meta charset="utf-8">
@@ -9,13 +9,19 @@
     <link rel="stylesheet" href="/moderatsiya.css">
 </head>
 <body>
-<header class="top" th:fragment="header">
-    <a class="brand" href="/moderatsiya">Летопись Эретреи · модерация</a>
-    <span class="who" th:if="${master != null}">
-        <span th:text="${master}">мастер</span>
-        <form method="post" th:action="@{/logout}" class="inline"><button type="submit" class="link">выйти</button></form>
-    </span>
-</header>
+<th:block th:fragment="header">
+    <header class="top">
+        <a class="brand" href="/moderatsiya"><span class="brand-mark">✦</span>Летопись Эретреи<span class="brand-sub">модерация</span></a>
+        <nav class="top-links" aria-label="Ссылки">
+            <a th:if="${siteUrl != null}" th:href="${siteUrl}">← в летопись</a>
+            <span class="who" th:if="${master != null}">
+                <span class="who-name" th:text="${master}">мастер</span>
+                <form method="post" th:action="@{/logout}" class="inline"><button type="submit" class="link">выйти</button></form>
+            </span>
+        </nav>
+    </header>
+    <div class="rule" aria-hidden="true">✦</div>
+</th:block>
 <div th:fragment="flash">
     <p class="flash ok" th:if="${message}" th:text="${message}" role="status">Готово</p>
     <p class="flash err" th:if="${error}" th:text="${error}" role="alert">Ошибка</p>

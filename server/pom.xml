@@ -87,6 +87,21 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Шрифты летописи для страниц модерации — те же, что на сайте (версии — в корневом pom).
+             Spring Boot сам раздаёт их по адресу /webjars/…; locator-lite позволяет не писать версию в адресе. -->
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>fontsource__alegreya</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>fontsource__alegreya-sc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars</groupId>
+            <artifactId>webjars-locator-lite</artifactId>
+        </dependency>
+
         <!-- Тесты -->
         <!-- core в тестах: заметку, которую пишет сервер, проверяем настоящим парсером генератора -->
         <dependency>

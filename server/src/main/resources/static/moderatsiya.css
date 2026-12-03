@@ -1,74 +1,883 @@
-/* Страницы модерации: простой «пергамент», в тон сайту летописи. Только для мастеров. */
-:root {
+/*
+ * Страницы модерации — в том же духе, что сайт летописи: пергамент, Alegreya, сезонная палитра.
+ *
+ * Сезон ставит сервер (<html data-season="…">, по сегодняшней дате — см. Dates.season()).
+ * Палитры — копия четырёх палитр сайта (generator/…/assets/seasons.css): поменяешь там — поправь и здесь.
+ * Украшений (снег, листья) нет: это рабочая страница, ей важнее спокойствие.
+ */
+
+/* ---------- шрифты ---------- */
+/* Те же файлы, что на сайте; сервер раздаёт их из WebJars (server/pom.xml). Подробности — assets/fonts.css сайта. */
+@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(/webjars/fontsource__alegreya/files/alegreya-cyrillic-400-normal.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(/webjars/fontsource__alegreya/files/alegreya-latin-400-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Alegreya"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url(/webjars/fontsource__alegreya/files/alegreya-cyrillic-400-italic.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Alegreya"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url(/webjars/fontsource__alegreya/files/alegreya-latin-400-italic.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(/webjars/fontsource__alegreya/files/alegreya-cyrillic-700-normal.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(/webjars/fontsource__alegreya/files/alegreya-latin-700-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Alegreya"; font-style: italic; font-weight: 700; font-display: swap;
+  src: url(/webjars/fontsource__alegreya/files/alegreya-cyrillic-700-italic.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Alegreya"; font-style: italic; font-weight: 700; font-display: swap;
+  src: url(/webjars/fontsource__alegreya/files/alegreya-latin-700-italic.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Alegreya SC"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(/webjars/fontsource__alegreya-sc/files/alegreya-sc-cyrillic-400-normal.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Alegreya SC"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(/webjars/fontsource__alegreya-sc/files/alegreya-sc-latin-400-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Alegreya SC"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(/webjars/fontsource__alegreya-sc/files/alegreya-sc-cyrillic-700-normal.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Alegreya SC"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(/webjars/fontsource__alegreya-sc/files/alegreya-sc-latin-700-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ---------- палитры сезонов ---------- */
+
+:root,
+html[data-season="autumn"] {
   --paper: #f5ece0;
   --paper-deep: #e9d7c1;
   --ink: #2c1c13;
   --ink-soft: #664a39;
   --accent: #983d13;
-  --ok: #3b6a26;
-  --err: #a0301c;
+  --accent-soft: #d9a47a;
   --rule: #dcc3a5;
-  font-family: Georgia, "Times New Roman", serif;
+}
+
+html[data-season="winter"] {
+  --paper: #f3f5f8;
+  --paper-deep: #e2e8ef;
+  --ink: #1d2833;
+  --ink-soft: #4b5968;
+  --accent: #2c5a84;
+  --accent-soft: #a9bfd4;
+  --rule: #c8d3de;
+}
+
+html[data-season="spring"] {
+  --paper: #f6f4e7;
+  --paper-deep: #e7ebd4;
+  --ink: #232e1d;
+  --ink-soft: #53604a;
+  --accent: #3b6a26;
+  --accent-soft: #b9cf9a;
+  --rule: #d3d9bd;
+}
+
+html[data-season="summer"] {
+  --paper: #f8f0da;
+  --paper-deep: #efe0bb;
+  --ink: #2d2112;
+  --ink-soft: #634f35;
+  --accent: #7f5200;
+  --accent-soft: #e0c37a;
+  --rule: #dfca9b;
+}
+
+/* Цвета решений — одинаковые во всех сезонах, чтобы «одобрено» и «отклонено» не путались */
+:root {
+  --font-body: "Alegreya", Georgia, "Times New Roman", serif;
+  --font-title: "Alegreya SC", "Alegreya", Georgia, serif;
+  --pending: #a06a00;
+  --pending-bg: #fbefd2;
+  --ok: #3b6a26;
+  --ok-bg: #e6f0dc;
+  --err: #a0301c;
+  --err-bg: #f8e1da;
+  --radius: 6px;
+  --shadow: 0 1px 2px rgb(40 25 10 / 0.06), 0 6px 18px rgb(40 25 10 / 0.07);
+  font-size: 112.5%; /* у Alegreya невысокие строчные — чуть крупнее обычного, как на сайте */
+}
+
+/* ---------- основа ---------- */
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at top, rgb(255 255 255 / 0.45), transparent 60%),
+    var(--paper-deep);
   color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.55;
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h1,
+h2 {
+  font-family: var(--font-title);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+h1 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.2rem;
+  color: var(--ink-soft);
+}
+
+main {
+  max-width: 64rem;
+  margin: 0 auto 3rem;
+  padding: 0 1.25rem;
+}
+
+main.narrow {
+  max-width: 32rem;
+  margin-top: 12vh;
+}
+
+code {
+  font-size: 0.9em;
+  padding: 0.05em 0.35em;
+  background: var(--paper-deep);
+  border-radius: 3px;
+}
+
+/* ---------- шапка ---------- */
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 0.5rem;
+}
+
+.brand {
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--font-title);
+  font-size: 1.3rem;
+  letter-spacing: 0.03em;
+}
+
+.brand-mark {
+  color: var(--accent);
+  margin-right: 0.2rem;
+}
+
+.brand-sub {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  vertical-align: middle;
+}
+
+.top-links {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  font-size: 0.95rem;
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-soft);
+}
+
+.who-name::before {
+  content: "◉ ";
+  color: var(--accent);
+  font-size: 0.8em;
+}
+
+/* Тонкая линия с ромбом посередине — как под шапкой сайта */
+.rule {
+  max-width: 64rem;
+  margin: 0.3rem auto 1.5rem;
+  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.rule::before,
+.rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--rule) 20%, var(--rule) 80%, transparent);
+}
+
+.inline {
+  display: inline;
+  margin: 0;
+}
+
+button.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+/* ---------- сообщения ---------- */
+
+.flash {
+  margin: 0 0 1.2rem;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid;
+}
+
+.flash.ok {
+  color: var(--ok);
+  background: var(--ok-bg);
+  border-color: color-mix(in srgb, var(--ok) 30%, transparent);
+}
+
+.flash.err {
+  color: var(--err);
+  background: var(--err-bg);
+  border-color: color-mix(in srgb, var(--err) 30%, transparent);
+}
+
+.flash.ok::before { content: "✓  "; }
+.flash.err::before { content: "!  "; font-weight: 700; }
+
+/* ---------- список заявок ---------- */
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.2rem;
+}
+
+/* Вкладки статусов — сегменты одной плашки, у каждой счётчик */
+.tabs {
+  display: inline-flex;
+  padding: 0.25rem;
+  gap: 0.25rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  flex-wrap: wrap;
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.tabs a:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+.tabs a.active {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.count {
+  min-width: 1.4rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.tabs a.active .count {
+  background: rgb(255 255 255 / 0.25);
+  color: var(--paper);
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+/* Карточка заявки: цветная полоса слева — статус */
+.card {
+  --status: var(--pending);
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--status);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card.approved { --status: var(--ok); }
+.card.rejected { --status: var(--err); }
+
+.card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgb(40 25 10 / 0.08), 0 10px 26px rgb(40 25 10 / 0.1);
+}
+
+.card-link {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.2rem 1rem;
+  align-items: start;
+  padding: 0.85rem 1.1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Номер — обычным шрифтом: в капители Alegreya SC знак «№» выглядит как «nº» */
+.card-no {
+  font-family: var(--font-body);
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  padding-top: 0.15rem;
+}
+
+.card-title {
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+
+.card-link:hover .card-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.card-excerpt {
+  display: block;
+  margin: 0.2rem 0 0.35rem;
+  color: var(--ink);
+}
+
+.meta {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.card-side {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: 0.3rem;
+}
+
+.chevron {
+  color: var(--accent-soft);
+  font-size: 1.6rem;
+  line-height: 1;
+  transition: transform 0.15s, color 0.15s;
+}
+
+.card-link:hover .chevron {
+  transform: translateX(3px);
+  color: var(--accent);
+}
+
+.tag {
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.tag.warn {
+  background: var(--err-bg);
+  color: var(--err);
+}
+
+.empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius);
+}
+
+.empty-mark {
+  display: block;
+  font-size: 1.8rem;
+  color: var(--accent-soft);
+}
+
+.empty p {
+  margin: 0.3rem 0 0;
+}
+
+/* ---------- страница заявки ---------- */
+
+.back {
+  display: inline-block;
+  margin-bottom: 0.8rem;
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.sub-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.sub-head .no {
+  font-family: var(--font-body);
+  color: var(--ink-soft);
+}
+
+.sub-head + .meta {
+  margin: 0.4rem 0 1.2rem;
+  font-size: 0.95rem;
+}
+
+.badge {
+  padding: 0.1rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+.badge.pending { color: var(--pending); background: var(--pending-bg); }
+.badge.approved { color: var(--ok); background: var(--ok-bg); }
+.badge.rejected { color: var(--err); background: var(--err-bg); }
+
+/* Заметка в хранилище и комментарий мастера */
+.note,
+.comment {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 1rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius);
+}
+
+.note.ok { background: var(--ok-bg); color: var(--ok); }
+.note.err { background: var(--err-bg); color: var(--err); }
+.note.ok::before { content: "✓"; }
+
+.comment {
+  display: block;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent-soft);
+  font-style: italic;
+}
+
+.comment strong {
+  font-style: normal;
+  color: var(--ink-soft);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+
+@media (max-width: 52rem) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.1rem 1.3rem 1.3rem;
+}
+
+.panel-hint {
+  margin: 0 0 0.8rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/* Слева — как прислал игрок: «выписка» на чуть более тёмном листе, сбоку держится при прокрутке */
+.original {
+  background: color-mix(in srgb, var(--paper) 55%, var(--paper-deep));
+  position: sticky;
+  top: 1rem;
+}
+
+.original dl {
+  margin: 0;
+}
+
+.original dt {
+  margin-top: 0.75rem;
+  font-family: var(--font-title);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.original dd {
+  margin: 0.1rem 0 0;
+}
+
+.text {
+  white-space: pre-wrap;
+}
+
+@media (max-width: 52rem) {
+  .original {
+    position: static;
+  }
+}
+
+/* ---------- форма правки ---------- */
+
+fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.9rem;
+}
+
+.field-name {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--font-title);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.hint {
+  font-family: var(--font-body);
+  font-style: italic;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Поле, которое мастер уже поправил: метка «правка» и цветная черта слева */
+.mark {
+  display: none;
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--pending-bg);
+  color: var(--pending);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+
+label.changed .mark {
+  display: inline;
+}
+
+label.changed input,
+label.changed textarea {
+  border-left: 3px solid var(--pending);
+}
+
+input,
+textarea,
+select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 0.65rem;
+  font: inherit;
+  color: var(--ink);
+  background: #fffdf8;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+fieldset:disabled input,
+fieldset:disabled textarea,
+fieldset:disabled select {
+  background: transparent;
+  border-style: dashed;
+  color: var(--ink);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0.9rem;
+}
+
+@media (max-width: 36rem) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .row label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Кнопки решения прилипают к низу экрана, пока форма видна: не нужно листать до конца */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 1rem -1.3rem -1.3rem;
+  padding: 0.8rem 1.3rem;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(4px);
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.actions .spacer {
+  flex: 1;
+}
+
+fieldset:disabled .actions {
+  display: none;
+}
+
+.button,
+.actions button,
+.note button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 1.1rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.button:hover,
+.actions button:hover {
+  border-color: var(--accent-soft);
   background: var(--paper-deep);
 }
 
-body { margin: 0; line-height: 1.5; }
-main { max-width: 70rem; margin: 1rem auto; padding: 1rem 1.5rem 2rem; background: var(--paper); border: 1px solid var(--rule); }
-main.narrow { max-width: 32rem; margin-top: 4rem; }
-a { color: var(--accent); }
-h1 { font-weight: normal; margin: 0.25rem 0 0.75rem; }
-h2 { font-weight: normal; font-size: 1.2rem; border-bottom: 1px solid var(--rule); }
+.actions button:active {
+  transform: translateY(1px);
+}
 
-.top { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 1.5rem; background: var(--paper); border-bottom: 1px solid var(--rule); }
-.brand { color: var(--ink); text-decoration: none; font-size: 1.1rem; }
-.who { color: var(--ink-soft); }
-.inline { display: inline; }
-button.link { background: none; border: none; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.actions .approve {
+  color: #fff;
+  background: var(--ok);
+  border-color: var(--ok);
+}
 
-.flash { padding: 0.5rem 0.75rem; border-left: 4px solid; }
-.flash.ok { border-color: var(--ok); background: #e7f0de; }
-.flash.err { border-color: var(--err); background: #f6e0da; }
+.actions .approve:hover {
+  background: color-mix(in srgb, var(--ok) 85%, #000);
+  border-color: color-mix(in srgb, var(--ok) 85%, #000);
+}
 
-.tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
-.tabs a { padding: 0.3rem 0.8rem; border: 1px solid var(--rule); text-decoration: none; color: var(--ink-soft); }
-.tabs a.active { background: var(--accent); border-color: var(--accent); color: var(--paper); }
-.count { margin-left: 0.3rem; opacity: 0.8; }
+.actions .reject {
+  color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 45%, transparent);
+}
 
-.cards { list-style: none; padding: 0; margin: 0; }
-.cards li { padding: 0.6rem 0; border-bottom: 1px dashed var(--rule); }
-.cards a { text-decoration: none; }
-.no { color: var(--ink-soft); margin-right: 0.4rem; }
-.meta { display: block; color: var(--ink-soft); font-size: 0.9rem; }
-.empty { color: var(--ink-soft); font-style: italic; }
+.actions .reject:hover {
+  background: var(--err-bg);
+  border-color: var(--err);
+}
 
-.badge { font-size: 0.8rem; padding: 0.1rem 0.5rem; vertical-align: middle; border: 1px solid; }
-.badge.pending { color: var(--accent); }
-.badge.approved { color: var(--ok); }
-.badge.rejected { color: var(--err); }
-.comment { background: var(--paper-deep); padding: 0.5rem 0.75rem; }
+.note button {
+  color: var(--err);
+  border-color: var(--err);
+}
 
-.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
-@media (max-width: 50rem) { .columns { grid-template-columns: 1fr; } }
-.original dt { color: var(--ink-soft); font-size: 0.85rem; margin-top: 0.6rem; }
-.original dd { margin: 0; }
-.text { white-space: pre-wrap; }
+.button.primary {
+  color: var(--paper);
+  background: var(--accent);
+  border-color: var(--accent);
+}
 
-fieldset { border: none; padding: 0; margin: 0; }
-label { display: block; margin-bottom: 0.7rem; color: var(--ink-soft); font-size: 0.9rem; }
-input, textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 0.2rem; padding: 0.35rem 0.5rem; font: 1rem Georgia, serif; color: var(--ink); background: #fffaf2; border: 1px solid var(--rule); }
-.row { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
-.hint { font-style: italic; }
-.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.actions button, .button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
-.actions .approve { background: var(--ok); border-color: var(--ok); color: #fff; }
-.actions .reject { border-color: var(--err); color: var(--err); }
-fieldset:disabled .actions { display: none; }
+/* ---------- вход и отказ ---------- */
 
-/* Статус заметки в хранилище */
-.note { padding: 0.5rem 0.75rem; border-left: 4px solid; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-.note.ok { border-color: var(--ok); background: #e7f0de; }
-.note.err { border-color: var(--err); background: #f6e0da; }
-.note button { font: inherit; padding: 0.2rem 0.8rem; border: 1px solid var(--err); background: var(--paper); color: var(--err); cursor: pointer; }
-select { display: block; margin-top: 0.2rem; padding: 0.3rem 0.4rem; font: 1rem Georgia, serif; background: #fffaf2; border: 1px solid var(--rule); }
-.warn { color: var(--err); }
+.narrow .panel {
+  text-align: center;
+  padding: 2rem 1.8rem;
+}
+
+.narrow h1 {
+  margin-bottom: 0.8rem;
+}
+
+.narrow .seal {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 2rem;
+  color: var(--accent);
+}
+
+@media (max-width: 40rem) {
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  .brand {
+    font-size: 1.1rem;
+  }
+
+  /* Вкладки — одной строкой во всю ширину; не влезают — листаются вбок */
+  .tabs {
+    display: flex;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .tabs a {
+    flex: 1 0 auto;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  /* Кнопки решения: «Одобрить» во всю ширину сверху, под ней «Сохранить» и «Отклонить».
+     Порядок только визуальный (order): в разметке «Сохранить» остаётся первой — для Enter. */
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+    margin: 1rem -1rem -1rem;
+  }
+
+  .actions .approve {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .actions button {
+    justify-content: center;
+    padding: 0.45rem 0.5rem;
+    white-space: nowrap;
+    font-size: 0.95rem;
+  }
+
+  .actions .spacer {
+    display: none;
+  }
+
+  .panel {
+    padding: 1rem 1rem 1rem;
+  }
+
+  /* Карточка: номер, текст, метки — друг под другом; стрелка не нужна, вся карточка — ссылка */
+  .card-link {
+    grid-template-columns: 1fr;
+  }
+
+  .card-no {
+    padding: 0;
+  }
+
+  .card-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .chevron {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

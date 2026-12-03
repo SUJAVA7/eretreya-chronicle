@@ -1,23 +1,26 @@
 <!DOCTYPE html>
-<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:data-season="${season}">
 <head th:replace="~{layout :: head('Вход')}"></head>
 <body>
 <main class="narrow">
-    <h1>Модерация летописи</h1>
-    <p th:if="${param.vyshel}">Ты вышел. До встречи у костра.</p>
-    <th:block th:unless="${param.vyshel}">
-        <!-- Вошёл через GitHub, но логина нет в списке мастеров -->
-        <p th:if="${login != null}">
-            Ты вошёл как <strong th:text="${login}">логин</strong>, но модерация открыта только мастерам Эретреи.
-            Если ты мастер — попроси, чтобы твой логин GitHub добавили в список мастеров.
-        </p>
-        <p th:if="${login == null}">
-            Сюда пускают только мастеров Эретреи. Если ты мастер, а пустить не получилось, —
-            попроси, чтобы твой логин GitHub добавили в список мастеров.
-        </p>
-    </th:block>
-    <p th:if="${login == null}"><a href="/oauth2/authorization/github" class="button">Войти через GitHub</a></p>
-    <p th:if="${siteUrl != null}"><a th:href="${siteUrl}">← Вернуться в летопись</a></p>
+    <div class="panel">
+        <span class="seal" aria-hidden="true">✦</span>
+        <h1>Модерация летописи</h1>
+        <p th:if="${param.vyshel}">Ты вышел. До встречи у костра.</p>
+        <th:block th:unless="${param.vyshel}">
+            <!-- Вошёл через GitHub, но логина нет в списке мастеров -->
+            <p th:if="${login != null}">
+                Ты вошёл как <strong th:text="${login}">логин</strong>, но модерация открыта только мастерам Эретреи.
+                Если ты мастер — попроси, чтобы твой логин GitHub добавили в список мастеров.
+            </p>
+            <p th:if="${login == null}">
+                Сюда пускают только мастеров Эретреи. Если ты мастер, а пустить не получилось, —
+                попроси, чтобы твой логин GitHub добавили в список мастеров.
+            </p>
+        </th:block>
+        <p th:if="${login == null}"><a href="/oauth2/authorization/github" class="button primary">Войти через GitHub</a></p>
+        <p th:if="${siteUrl != null}"><a th:href="${siteUrl}">← Вернуться в летопись</a></p>
+    </div>
 </main>
 </body>
 </html>

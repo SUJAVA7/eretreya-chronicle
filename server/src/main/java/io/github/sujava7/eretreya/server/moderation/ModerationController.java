@@ -45,12 +45,30 @@ public class ModerationController {
     private final SubmissionService service;
     private final NotePublisher notes;
     private final String siteUrl;
+    private final Dates dates;
 
-    public ModerationController(SubmissionService service, NotePublisher notes,
+    public ModerationController(SubmissionService service, NotePublisher notes, Dates dates,
                                 @Value("${eretreya.site-url:}") String siteUrl) {
         this.service = service;
         this.notes = notes;
+        this.dates = dates;
         this.siteUrl = siteUrl.isBlank() ? null : siteUrl;
+    }
+
+    /** Ссылка «← в летопись» в шапке всех страниц модерации (null — ссылки нет). */
+    @ModelAttribute("siteUrl")
+    String siteUrl() {
+        return siteUrl;
+    }
+
+    /**
+     * Сезонная тема всех страниц модерации: {@code <html th:data-season="${season}">}.
+     * Через модель, а не {@code ${@dates.season()}} прямо в шаблоне: в атрибутах вроде data-* Thymeleaf
+     * из соображений безопасности не разрешает обращаться к бинам.
+     */
+    @ModelAttribute("season")
+    String season() {
+        return dates.season();
     }
 
     @GetMapping("/")

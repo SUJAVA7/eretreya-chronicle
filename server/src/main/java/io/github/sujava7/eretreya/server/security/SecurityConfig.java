@@ -56,7 +56,7 @@ public class SecurityConfig {
     SecurityFilterChain pages(HttpSecurity http, GithubUserService users, SiteLogin siteLogin) throws Exception {
         http
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/vhod", "/vhod-zapreshchen", "/error", "/moderatsiya.css", "/favicon.ico").permitAll()
+                        .requestMatchers("/vhod", "/vhod-zapreshchen", "/error", "/moderatsiya.css", "/favicon.ico", "/webjars/**").permitAll()
                         .anyRequest().hasRole("MASTER"))
                 .oauth2Login(o -> o
                         .userInfoEndpoint(u -> u.userService(users))

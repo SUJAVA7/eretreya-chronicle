@@ -1,23 +1,25 @@
 <!DOCTYPE html>
-<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:data-season="${season}">
 <head th:replace="~{layout :: head('Заявка №' + ${s.id()})}"></head>
 <body>
-<header th:replace="~{layout :: header}"></header>
-<main>
+<th:block th:replace="~{layout :: header}"></th:block>
+<main th:with="o=${s.original()}, pending=${s.status().name() == 'PENDING'}">
     <div th:replace="~{layout :: flash}"></div>
-    <p><a href="/moderatsiya">← все заявки</a></p>
-    <h1>
-        Заявка <span th:text="'№' + ${s.id()}">№1</span>
+    <a class="back" href="/moderatsiya">← все заявки</a>
+
+    <div class="sub-head">
+        <h1><span class="no" th:text="'№' + ${s.id()}">№1</span> <span th:text="${current.title()}">Название</span></h1>
         <span class="badge" th:classappend="${s.status().name().toLowerCase()}" th:text="${s.status().label()}">на проверке</span>
-    </h1>
+    </div>
     <p class="meta">
         Прислал <strong th:text="${s.playerName()}">игрок</strong>
         <th:block th:if="${s.authorLogin() != null}">(GitHub: <a th:href="'https://github.com/' + ${s.authorLogin()}"
             th:text="${s.authorLogin()}" rel="noopener noreferrer">логин</a>)</th:block>
-        <span th:text="${@dates.format(s.createdAt())}">дата</span>
+        · <span th:text="${@dates.format(s.createdAt())}">дата</span>
         <th:block th:if="${s.reviewedBy() != null}"> · решил <strong th:text="${s.reviewedBy()}">мастер</strong>
             <span th:text="${@dates.format(s.reviewedAt())}">дата</span></th:block>
     </p>
+
     <!-- Что стало с заметкой в хранилище -->
     <p class="note ok" th:if="${s.note().created()}">
         Заметка в хранилище: <code th:text="${s.note().path()}">Летопись/….md</code>
@@ -27,50 +29,67 @@
         <button type="submit" name="action" value="publish">Повторить</button>
     </form>
     <p class="comment" th:if="${s.masterComment() != null}">
-        Комментарий мастера: <span th:text="${s.masterComment()}">…</span>
+        <strong>Комментарий мастера:</strong> <span th:text="${s.masterComment()}">…</span>
     </p>
 
     <div class="columns">
         <!-- Слева — как прислал игрок. Этот текст не меняется никогда. -->
-        <section class="original">
+        <section class="original panel">
             <h2>Как прислал игрок</h2>
+            <p class="panel-hint">Подлинник. Он не меняется — правки мастера хранятся отдельно.</p>
             <dl>
-                <dt>Название</dt><dd th:text="${s.original().title()}">…</dd>
-                <dt>Персонаж</dt><dd th:text="${s.original().characterName()} ?: '—'">…</dd>
+                <dt>Название</dt><dd th:text="${o.title()}">…</dd>
+                <dt>Персонаж</dt><dd th:text="${o.characterName()} ?: '—'">…</dd>
                 <dt>Эпоха и год</dt>
-                <dd><span th:text="${s.original().epoch()} ?: 'эпоха не указана'">…</span>,
-                    <span th:text="${s.original().year() != null} ? 'год ' + ${s.original().year()} : 'год не указан'">…</span></dd>
-                <dt>Что произошло</dt><dd class="text" th:text="${s.original().whatHappened()}">…</dd>
-                <dt>Как это видели современники</dt><dd class="text" th:text="${s.original().contemporaries()} ?: '—'">…</dd>
+                <dd><span th:text="${o.epoch()} ?: 'эпоха не указана'">…</span>,
+                    <span th:text="${o.year() != null} ? 'год ' + ${o.year()} : 'год не указан'">…</span></dd>
+                <dt>Что произошло</dt><dd class="text" th:text="${o.whatHappened()}">…</dd>
+                <dt>Как это видели современники</dt><dd class="text" th:text="${o.contemporaries()} ?: '—'">…</dd>
             </dl>
         </section>
 
-        <!-- Справа — итоговый текст: его можно поправить, пока заявка на проверке -->
-        <section class="edit">
-            <h2 th:text="${s.status().name() == 'PENDING'} ? 'Текст для летописи (можно править)' : 'Текст для летописи'">Текст</h2>
+        <!-- Справа — итоговый текст: его можно поправить, пока заявка на проверке.
+             Поле, которое отличается от подлинника, помечено «правка» (класс changed). -->
+        <section class="edit panel">
+            <h2 th:text="${pending} ? 'Текст для летописи' : (${s.status().name() == 'APPROVED'} ? 'Текст, ушедший в летопись' : 'Текст заявки')">Текст</h2>
+            <p class="panel-hint" th:if="${pending}">Поправь, если нужно, и реши судьбу заявки.</p>
             <form method="post" th:action="@{/moderatsiya/{id}(id=${s.id()})}">
-                <fieldset th:disabled="${s.status().name() != 'PENDING'}">
-                    <label>Название <input name="title" th:value="${current.title()}" maxlength="150" required></label>
-                    <label>Персонаж <input name="characterName" th:value="${current.characterName()}" maxlength="120"></label>
+                <fieldset th:disabled="${!pending}">
+                    <label th:classappend="${current.title() != o.title()} ? 'changed'">
+                        <span class="field-name">Название <em class="mark">правка</em></span>
+                        <input name="title" th:value="${current.title()}" maxlength="150" required></label>
+                    <label th:classappend="${current.characterName() != o.characterName()} ? 'changed'">
+                        <span class="field-name">Персонаж <em class="mark">правка</em></span>
+                        <input name="characterName" th:value="${current.characterName()}" maxlength="120"></label>
                     <div class="row">
-                        <label>Эпоха <span class="hint">(нужна для одобрения)</span>
+                        <label th:classappend="${current.epoch() != o.epoch()} ? 'changed'">
+                            <span class="field-name">Эпоха <span class="hint">· нужна</span> <em class="mark">правка</em></span>
                             <input name="epoch" th:value="${current.epoch()}" maxlength="120"></label>
-                        <label>Год <span class="hint">(нужен)</span>
+                        <label th:classappend="${current.year() != o.year()} ? 'changed'">
+                            <span class="field-name">Год <span class="hint">· нужен</span> <em class="mark">правка</em></span>
                             <input name="year" type="number" min="0" th:value="${current.year()}"></label>
+                        <label>
+                            <span class="field-name">Важность</span>
+                            <select name="importance">
+                                <option th:each="i : ${importances}" th:value="${i}" th:text="${i}"
+                                        th:selected="${i == (s.importance() ?: 'малое')}">малое</option>
+                            </select></label>
                     </div>
-                    <label>Что произошло <textarea name="whatHappened" rows="8" maxlength="5000" required th:text="${current.whatHappened()}"></textarea></label>
-                    <label>Как это видели современники <textarea name="contemporaries" rows="5" maxlength="3000" th:text="${current.contemporaries()}"></textarea></label>
-                    <label>Важность
-                        <select name="importance">
-                            <option th:each="i : ${importances}" th:value="${i}" th:text="${i}"
-                                    th:selected="${i == (s.importance() ?: 'малое')}">малое</option>
-                        </select></label>
-                    <label>Комментарий мастера <span class="hint">(обязателен при отказе — его увидит игрок)</span>
+                    <label th:classappend="${current.whatHappened() != o.whatHappened()} ? 'changed'">
+                        <span class="field-name">Что произошло <em class="mark">правка</em></span>
+                        <textarea name="whatHappened" rows="8" maxlength="5000" required th:text="${current.whatHappened()}"></textarea></label>
+                    <label th:classappend="${current.contemporaries() != o.contemporaries()} ? 'changed'">
+                        <span class="field-name">Как это видели современники <em class="mark">правка</em></span>
+                        <textarea name="contemporaries" rows="5" maxlength="3000" th:text="${current.contemporaries()}"></textarea></label>
+                    <label>
+                        <span class="field-name">Комментарий игроку <span class="hint">· обязателен при отказе, игрок его увидит</span></span>
                         <textarea name="comment" rows="3"></textarea></label>
+                    <!-- «Сохранить» — первая кнопка формы: её браузер нажимает по Enter в поле. Так Enter не одобрит заявку случайно. -->
                     <div class="actions">
                         <button type="submit" name="action" value="save">Сохранить правки</button>
-                        <button type="submit" name="action" value="approve" class="approve">Одобрить</button>
-                        <button type="submit" name="action" value="reject" class="reject" formnovalidate>Отклонить</button>
+                        <button type="submit" name="action" value="approve" class="approve">✓ Одобрить</button>
+                        <span class="spacer"></span>
+                        <button type="submit" name="action" value="reject" class="reject" formnovalidate>✕ Отклонить</button>
                     </div>
                 </fieldset>
             </form>

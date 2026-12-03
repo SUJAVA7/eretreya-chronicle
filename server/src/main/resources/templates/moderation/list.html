@@ -1,38 +1,50 @@
 <!DOCTYPE html>
-<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:data-season="${season}">
 <head th:replace="~{layout :: head('Заявки')}"></head>
 <body>
-<header th:replace="~{layout :: header}"></header>
+<th:block th:replace="~{layout :: header}"></th:block>
 <main>
     <div th:replace="~{layout :: flash}"></div>
-    <h1>Заявки игроков</h1>
 
-    <nav class="tabs" aria-label="Статусы заявок">
-        <a th:each="st : ${statuses}" th:href="@{/moderatsiya(status=${st})}"
-           th:classappend="${st == status} ? 'active'"
-           th:attr="aria-current=${st == status} ? 'page' : null">
-            <span th:text="${st.label()}">на проверке</span>
-            <span class="count" th:text="${counts.get(st)}">0</span>
-        </a>
-    </nav>
+    <div class="page-head">
+        <h1>Заявки игроков</h1>
+        <nav class="tabs" aria-label="Статусы заявок">
+            <a th:each="st : ${statuses}" th:href="@{/moderatsiya(status=${st})}"
+               th:classappend="${st == status} ? 'active'"
+               th:attr="aria-current=${st == status} ? 'page' : null">
+                <span th:text="${st.label()}">на проверке</span>
+                <span class="count" th:text="${counts.get(st)}">0</span>
+            </a>
+        </nav>
+    </div>
 
-    <p class="empty" th:if="${submissions.isEmpty()}">Здесь пусто.</p>
+    <div class="empty" th:if="${submissions.isEmpty()}">
+        <span class="empty-mark" aria-hidden="true">❦</span>
+        <p th:text="${status.name() == 'PENDING'} ? 'Новых заявок нет — летописец отдыхает.' : 'Здесь пока пусто.'">Здесь пусто.</p>
+    </div>
 
     <ol class="cards">
-        <li th:each="s : ${submissions}">
-            <a th:href="@{/moderatsiya/{id}(id=${s.id()})}">
-                <span class="no" th:text="'№' + ${s.id()}">№1</span>
-                <strong th:text="${s.current().title()}">Название</strong>
+        <!-- Карточка заявки: цвет полосы слева — статус (класс pending / approved / rejected) -->
+        <li th:each="s : ${submissions}" class="card" th:classappend="${s.status().name().toLowerCase()}">
+            <a class="card-link" th:href="@{/moderatsiya/{id}(id=${s.id()})}">
+                <span class="card-no" th:text="'№' + ${s.id()}">№1</span>
+                <span>
+                    <strong class="card-title" th:text="${s.current().title()}">Название</strong>
+                    <span class="card-excerpt" th:text="${#strings.abbreviate(s.current().whatHappened(), 180)}">Что произошло…</span>
+                    <span class="meta">
+                        <span th:text="${s.playerName()}">игрок</span>
+                        <th:block th:if="${s.authorLogin() != null}"> (<span th:text="${s.authorLogin()}">логин</span>)</th:block>
+                        <th:block th:if="${s.current().characterName() != null}"> · <span th:text="${s.current().characterName()}">персонаж</span></th:block>
+                        · <span th:text="${@dates.format(s.createdAt())}">дата</span>
+                        <th:block th:if="${s.reviewedBy() != null}"> · решил <span th:text="${s.reviewedBy()}">мастер</span></th:block>
+                    </span>
+                </span>
+                <span class="card-side">
+                    <span class="chevron" aria-hidden="true">›</span>
+                    <span class="tag" th:if="${s.edited()}">с правками</span>
+                    <span class="tag warn" th:if="${s.noteMissing()}">заметка не создана</span>
+                </span>
             </a>
-            <span class="meta">
-                <span th:text="${s.playerName()}">игрок</span>
-                <th:block th:if="${s.authorLogin() != null}"> (<span th:text="${s.authorLogin()}">логин</span>)</th:block>
-                <th:block th:if="${s.current().characterName() != null}"> · <span th:text="${s.current().characterName()}">персонаж</span></th:block>
-                · <span th:text="${@dates.format(s.createdAt())}">дата</span>
-                <th:block th:if="${s.edited()}"> · <em>с правками</em></th:block>
-                <th:block th:if="${s.reviewedBy() != null}"> · решил <span th:text="${s.reviewedBy()}">мастер</span></th:block>
-                <th:block th:if="${s.noteMissing()}"> · <strong class="warn">заметка не создана</strong></th:block>
-            </span>
         </li>
     </ol>
 </main>
